@@ -64,4 +64,124 @@ jobs:
             .dock-label { font-size: 13px; font-weight: 500; color: #f1f5f9; }
             .apps-modal { position: fixed; inset: 24px; z-index: 50; background: rgba(10, 12, 18, 0.96); border: 1.5px solid var(--neon-red); border-radius: 24px; display: none; flex-direction: column; padding: 22px; }
             .apps-modal.open { display: flex; }
-            .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom:
+            .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+            .apps-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+            .app-tile { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 16px 12px; text-align: center; font-size: 14px; cursor: pointer; }
+          </style>
+          </head>
+          <body>
+            <div class="bg-scene"></div>
+            <div class="neon-frame"></div>
+            <header class="top-bar">
+              <div class="top-left">
+                <button class="top-btn" onclick="triggerAction('home_system')"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button>
+                <span class="top-clock" id="topClock">19:45</span>
+                <button class="voice-btn" id="voiceBtn" onclick="startVoice()"><span id="voiceLabel">Voz</span></button>
+              </div>
+              <div class="top-right">
+                <button class="top-btn" onclick="triggerAction('bluetooth')"><span style="color:#60a5fa;font-weight:700">BT</span></button>
+                <span class="status-temp">24°C</span>
+                <button class="top-btn" onclick="closeAppsModal()"><span style="font-size:20px">↩</span></button>
+              </div>
+            </header>
+            <main class="main-stage">
+              <div class="left-column">
+                <div>
+                  <div class="hero-time" id="heroClock">19:45</div>
+                  <div class="hero-date" id="heroDate">Dom, 13 Dic 2026</div>
+                  <div class="weather-row">
+                    <div class="weather-divider"></div>
+                    <div class="weather-info"><div class="temp">24°C</div><div class="city">Bogotá</div></div>
+                  </div>
+                </div>
+                <div class="music-card">
+                  <div class="album-art"><span style="color:#ff2a32;font-size:24px">♪</span></div>
+                  <div class="music-meta">
+                    <div class="music-title">Mi Música</div>
+                    <div class="music-sub">Disfruta cada viaje</div>
+                    <div class="music-controls">
+                      <button class="m-btn" onclick="mediaCmd('prev')">⏮</button>
+                      <button class="m-btn play" onclick="mediaCmd('playpause')">▶</button>
+                      <button class="m-btn" onclick="mediaCmd('next')">⏭</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="speedo-wrapper">
+                <svg class="speedo-svg" viewBox="0 0 300 300" id="speedoSvg"></svg>
+                <div class="speedo-readout">
+                  <div class="speed-val" id="speedValue">0</div>
+                  <div class="speed-unit">km/h</div>
+                </div>
+              </div>
+            </main>
+            <footer class="dock-bar">
+              <div class="dock-item" onclick="triggerAction('maps')"><span class="dock-label">Maps</span></div>
+              <div class="dock-item" onclick="triggerAction('youtube')"><span class="dock-label">YouTube</span></div>
+              <div class="dock-item" onclick="triggerAction('whatsapp')"><span class="dock-label">WhatsApp</span></div>
+              <div class="dock-item" onclick="triggerAction('phone')"><span class="dock-label">Teléfono</span></div>
+              <div class="dock-item" onclick="triggerAction('spotify')"><span class="dock-label">Spotify</span></div>
+              <div class="dock-item" onclick="triggerAction('bluetooth')"><span class="dock-label">Bluetooth</span></div>
+              <div class="dock-item" onclick="openAppsModal()"><span class="dock-label">Apps</span></div>
+            </footer>
+            <div class="apps-modal" id="appsModal">
+              <div class="modal-header"><h2>Aplicaciones</h2><button class="top-btn" onclick="closeAppsModal()">Cerrar ✕</button></div>
+              <div class="apps-grid" id="appsGrid"></div>
+            </div>
+          <script>
+            const dias = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+            const meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+            function updateClock() {
+              const now = new Date();
+              const t = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+              document.getElementById('topClock').textContent = t;
+              document.getElementById('heroClock').textContent = t;
+              document.getElementById('heroDate').textContent = dias[now.getDay()] + ', ' + now.getDate() + ' ' + meses[now.getMonth()] + ' ' + now.getFullYear();
+            }
+            setInterval(updateClock, 1000); updateClock();
+            const svg = document.getElementById('speedoSvg');
+            const cx = 150, cy = 150, r = 126, startAngle = 155, endAngle = 385;
+            function polar(c, rad, a) { const rA = (a * Math.PI) / 180; return { x: c + rad * Math.cos(rA), y: c + rad * Math.sin(rA) }; }
+            function arc(x, y, rad, sA, eA) {
+              const s = polar(x, rad, eA), e = polar(x, rad, sA);
+              const l = eA - sA <= 180 ? "0" : "1";
+              return ["M", s.x, s.y, "A", rad, rad, 0, l, 0, e.x, e.y].join(" ");
+            }
+            let h = '<path d="' + arc(cx, cy, r, startAngle, endAngle) + '" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="8" stroke-linecap="round"/><path id="activeSpeedArc" d="' + arc(cx, cy, r, startAngle, startAngle) + '" fill="none" stroke="#ff1e27" stroke-width="9" stroke-linecap="round"/>';
+            for (let v = 0; v <= 200; v += 20) {
+              const ang = startAngle + (v / 200) * (endAngle - startAngle);
+              const p1 = polar(cx, r - 6, ang), p2 = polar(cx, r - 16, ang), pt = polar(cx, r - 31, ang);
+              h += '<line x1="' + p1.x + '" y1="' + p1.y + '" x2="' + p2.x + '" y2="' + p2.y + '" stroke="#fff" stroke-width="2.5"/><text x="' + pt.x + '" y="' + (pt.y + 5) + '" fill="#f8fafc" font-size="14" font-weight="700" text-anchor="middle">' + v + '</text>';
+            }
+            svg.innerHTML = h;
+            window.updateSpeed = function(kmh) {
+              const c = Math.max(0, Math.min(200, kmh));
+              document.getElementById('speedValue').textContent = c;
+              const ang = startAngle + (c / 200) * (endAngle - startAngle);
+              document.getElementById('activeSpeedArc').setAttribute('d', arc(cx, cy, r, startAngle, Math.max(startAngle + 0.5, ang)));
+            };
+            window.onVoiceState = function(st, lbl) {
+              document.getElementById('voiceLabel').textContent = lbl;
+              document.getElementById('voiceBtn').classList.toggle('listening', st === 'listening');
+            };
+            function startVoice() { if (window.AndroidCar) AndroidCar.startVoice(); }
+            function triggerAction(a) { if (window.AndroidCar) AndroidCar.openApp(a); }
+            function mediaCmd(c) { if (window.AndroidCar) AndroidCar.mediaControl(c); }
+            function openAppsModal() {
+              document.getElementById('appsModal').classList.add('open');
+              if (window.AndroidCar) {
+                const apps = JSON.parse(AndroidCar.getInstalledApps());
+                document.getElementById('appsGrid').innerHTML = apps.map(a => '<div class="app-tile" onclick="AndroidCar.launchPackage(\'' + a.pkg + '\')">' + a.name + '</div>').join('');
+              }
+            }
+            function closeAppsModal() { document.getElementById('appsModal').classList.remove('open'); }
+          </script>
+          </body>
+          </html>
+          EOF
+      - name: Build APK
+        run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MeganeCockpit-Instalable
+          path: app/build/outputs/apk/debug/app-debug.apk
