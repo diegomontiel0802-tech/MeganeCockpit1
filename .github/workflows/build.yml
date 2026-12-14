@@ -1,0 +1,67 @@
+name: Build Megane Cockpit APK
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+      - name: Generate index.html inside assets
+        run: |
+          mkdir -p app/src/main/assets
+          cat << 'EOF' > app/src/main/assets/index.html
+          <!DOCTYPE html>
+          <html lang="es">
+          <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+          <title>Mégane Cockpit</title>
+          <style>
+            :root { --neon-red: #ff1e27; --neon-glow: rgba(255, 30, 39, 0.75); --dock-bg: linear-gradient(180deg, rgba(30,33,42,0.88) 0%, rgba(10,11,15,0.96) 100%); }
+            * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+            body { width: 100vw; height: 100vh; overflow: hidden; background: #06070a; color: #ffffff; display: flex; flex-direction: column; justify-content: space-between; position: relative; }
+            .bg-scene { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,7,12,0.92) 0%, rgba(5,7,12,0.22) 32%, rgba(5,7,12,0.22) 68%, rgba(5,7,12,0.92) 100%), linear-gradient(180deg, rgba(5,7,12,0.75) 0%, rgba(5,7,12,0.12) 25%, rgba(5,7,12,0.88) 100%), url('car_bg.png') center 52% / cover no-repeat, url('car_bg.jpg') center 52% / cover no-repeat; z-index: 0; }
+            .neon-frame { position: absolute; inset: 4px; border-radius: 22px; border: 1.5px solid rgba(255, 255, 255, 0.18); box-shadow: inset 0 0 28px rgba(255, 30, 39, 0.35); pointer-events: none; z-index: 10; }
+            .top-bar { position: relative; z-index: 5; height: 56px; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(180deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 100%); }
+            .top-left, .top-right { display: flex; align-items: center; gap: 18px; }
+            .top-btn { background: none; border: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 6px; border-radius: 10px; }
+            .voice-btn { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(255, 30, 39, 0.18); border: 1px solid rgba(255, 42, 50, 0.7); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+            .voice-btn.listening { background: rgba(255, 30, 39, 0.55); box-shadow: 0 0 18px var(--neon-glow); }
+            .top-clock { font-size: 23px; font-weight: 500; }
+            .status-temp { font-size: 21px; font-weight: 500; }
+            .main-stage { position: relative; z-index: 5; flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 0 34px; }
+            .left-column { display: flex; flex-direction: column; justify-content: space-between; height: 92%; width: 335px; }
+            .hero-time { font-size: 74px; font-weight: 700; font-style: italic; line-height: 0.95; background: linear-gradient(180deg, #ffffff 35%, #a8b2c1 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+            .hero-date { font-size: 20px; color: #e2e8f0; margin-top: 6px; }
+            .weather-row { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+            .weather-divider { width: 1.5px; height: 40px; background: rgba(255,255,255,0.35); }
+            .weather-info .temp { font-size: 27px; font-weight: 600; line-height: 1.1; }
+            .weather-info .city { font-size: 15px; color: #cbd5e1; }
+            .music-card { background: linear-gradient(135deg, rgba(22, 24, 32, 0.88) 0%, rgba(10, 11, 16, 0.95) 100%); border: 1px solid rgba(255, 255, 255, 0.14); border-bottom: 1.5px solid var(--neon-red); border-radius: 20px; padding: 13px 16px; display: flex; align-items: center; gap: 14px; }
+            .album-art { width: 58px; height: 58px; border-radius: 14px; background: linear-gradient(145deg, #2a080c, #120406); border: 1.5px solid var(--neon-red); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+            .music-meta { flex: 1; overflow: hidden; }
+            .music-title { font-size: 18px; font-weight: 600; }
+            .music-sub { font-size: 13px; color: #94a3b8; margin-bottom: 8px; }
+            .music-controls { display: flex; align-items: center; gap: 18px; }
+            .m-btn { background: none; border: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+            .m-btn.play { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.65); background: rgba(255,255,255,0.08); }
+            .speedo-wrapper { position: relative; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(circle at 50% 60%, rgba(18, 25, 42, 0.88) 0%, rgba(6, 8, 14, 0.96) 72%); border: 3px solid #ff2a32; box-shadow: 0 0 32px rgba(255, 30, 39, 0.7); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+            .speedo-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+            .speedo-readout { position: relative; z-index: 3; text-align: center; margin-top: -26px; }
+            .speed-val { font-size: 72px; font-weight: 800; font-style: italic; line-height: 0.9; }
+            .speed-unit { font-size: 19px; color: #cbd5e1; font-weight: 500; }
+            .dock-bar { position: relative; z-index: 6; padding: 10px 24px 16px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
+            .dock-item { height: 84px; border-radius: 20px; background: var(--dock-bg); border: 1px solid rgba(255, 255, 255, 0.14); border-bottom: 2px solid rgba(255, 42, 50, 0.75); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+            .dock-label { font-size: 13px; font-weight: 500; color: #f1f5f9; }
+            .apps-modal { position: fixed; inset: 24px; z-index: 50; background: rgba(10, 12, 18, 0.96); border: 1.5px solid var(--neon-red); border-radius: 24px; display: none; flex-direction: column; padding: 22px; }
+            .apps-modal.open { display: flex; }
+            .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom:
