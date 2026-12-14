@@ -15,8 +15,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.5'
-      - name: Clean BOM from settings.gradle
-        run: sed -i '1s/^\xEF\xBB\xBF//' settings.gradle
+      - name: Clean BOM from all project files
+        run: find . -type f \( -name "*.gradle" -o -name "*.kt" -o -name "*.xml" -o -name "*.properties" \) -exec sed -i '1s/^\xEF\xBB\xBF//' {} +
       - name: Generate index.html inside assets
         run: |
           mkdir -p app/src/main/assets
