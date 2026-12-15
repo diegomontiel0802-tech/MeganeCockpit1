@@ -26,44 +26,50 @@ jobs:
           <head>
           <meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-          <title>Mégane Cockpit</title>
+          <title>Mégane Cockpit OEM</title>
           <style>
             :root { --neon-red: #ff1e27; --neon-glow: rgba(255, 30, 39, 0.75); --dock-bg: linear-gradient(180deg, rgba(30,33,42,0.88) 0%, rgba(10,11,15,0.96) 100%); }
             * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
-            body { width: 100vw; height: 100vh; overflow: hidden; background: #06070a; color: #ffffff; display: flex; flex-direction: column; justify-content: space-between; position: relative; }
-            .bg-scene { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,7,12,0.92) 0%, rgba(5,7,12,0.22) 32%, rgba(5,7,12,0.22) 68%, rgba(5,7,12,0.92) 100%), linear-gradient(180deg, rgba(5,7,12,0.75) 0%, rgba(5,7,12,0.12) 25%, rgba(5,7,12,0.88) 100%), url('car_bg.png') center 52% / cover no-repeat, url('car_bg.jpg') center 52% / cover no-repeat; z-index: 0; }
+            body { width: 100vw; height: 100vh; overflow: hidden; background: #06070a; color: #ffffff; display: flex; flex-direction: column; justify-content: space-between; position: relative; transition: filter 0.35s ease; }
+            body.night-mode { filter: brightness(0.68) contrast(1.08); }
+            .bg-scene { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,7,12,0.93) 0%, rgba(5,7,12,0.24) 32%, rgba(5,7,12,0.24) 68%, rgba(5,7,12,0.93) 100%), linear-gradient(180deg, rgba(5,7,12,0.78) 0%, rgba(5,7,12,0.14) 25%, rgba(5,7,12,0.90) 100%), url('car_bg.png') center 52% / cover no-repeat, url('car_bg.jpg') center 52% / cover no-repeat; z-index: 0; }
             .neon-frame { position: absolute; inset: 4px; border-radius: 22px; border: 1.5px solid rgba(255, 255, 255, 0.18); box-shadow: inset 0 0 28px rgba(255, 30, 39, 0.35); pointer-events: none; z-index: 10; }
             .top-bar { position: relative; z-index: 5; height: clamp(42px, 11vh, 56px); padding: 0 24px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(180deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 100%); }
-            .top-left, .top-right { display: flex; align-items: center; gap: 16px; }
-            .top-btn { background: none; border: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 6px; border-radius: 10px; }
-            .voice-btn { display: flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 999px; background: rgba(255, 30, 39, 0.18); border: 1px solid rgba(255, 42, 50, 0.7); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
-            .voice-btn.listening { background: rgba(255, 30, 39, 0.55); box-shadow: 0 0 18px var(--neon-glow); }
-            .top-clock { font-size: clamp(18px, 4.5vh, 23px); font-weight: 500; }
-            .status-temp { font-size: clamp(17px, 4vh, 21px); font-weight: 500; }
+            .top-left, .top-right { display: flex; align-items: center; gap: 14px; }
+            .top-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 6px 10px; border-radius: 10px; transition: transform 0.12s; }
+            .top-btn:active { transform: scale(0.92); background: rgba(255,30,39,0.25); }
+            .voice-btn { display: flex; align-items: center; gap: 7px; padding: 5px 14px; border-radius: 999px; background: rgba(255, 30, 39, 0.2); border: 1px solid rgba(255, 42, 50, 0.75); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+            .voice-btn.listening { background: rgba(255, 30, 39, 0.65); box-shadow: 0 0 20px var(--neon-glow); }
+            .top-clock { font-size: clamp(18px, 4.5vh, 22px); font-weight: 500; }
+            .status-temp { font-size: clamp(16px, 4vh, 20px); font-weight: 600; color: #f8fafc; }
             .main-stage { position: relative; z-index: 5; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; padding: 4px 32px; }
-            .left-column { display: flex; flex-direction: column; justify-content: space-between; height: 96%; width: clamp(260px, 38vw, 345px); }
+            .left-column { display: flex; flex-direction: column; justify-content: space-between; height: 96%; width: clamp(265px, 38vw, 355px); }
             .hero-time { font-size: clamp(46px, 14vh, 74px); font-weight: 700; font-style: italic; line-height: 0.95; background: linear-gradient(180deg, #ffffff 35%, #a8b2c1 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-            .hero-date { font-size: clamp(14px, 3.8vh, 20px); color: #e2e8f0; margin-top: 4px; }
-            .weather-row { display: flex; align-items: center; gap: 12px; margin-top: clamp(6px, 2vh, 14px); }
-            .weather-divider { width: 1.5px; height: clamp(28px, 7vh, 40px); background: rgba(255,255,255,0.35); }
-            .weather-info .temp { font-size: clamp(20px, 5vh, 27px); font-weight: 600; line-height: 1.1; }
-            .weather-info .city { font-size: clamp(12px, 3vh, 15px); color: #cbd5e1; }
-            .music-card { background: linear-gradient(135deg, rgba(22, 24, 32, 0.88) 0%, rgba(10, 11, 16, 0.95) 100%); border: 1px solid rgba(255, 255, 255, 0.14); border-bottom: 1.5px solid var(--neon-red); border-radius: 18px; padding: clamp(8px, 2vh, 13px) 14px; display: flex; align-items: center; gap: 12px; }
-            .album-art { width: clamp(44px, 11vh, 58px); height: clamp(44px, 11vh, 58px); border-radius: 14px; background: linear-gradient(145deg, #2a080c, #120406); border: 1.5px solid var(--neon-red); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+            .hero-date { font-size: clamp(14px, 3.6vh, 19px); color: #e2e8f0; margin-top: 4px; }
+            .weather-row { display: flex; align-items: center; gap: 12px; margin-top: clamp(6px, 2vh, 12px); }
+            .weather-divider { width: 2px; height: clamp(28px, 7vh, 40px); background: var(--neon-red); border-radius: 2px; }
+            .weather-info .temp { font-size: clamp(20px, 5vh, 26px); font-weight: 600; line-height: 1.1; }
+            .weather-info .city { font-size: clamp(12px, 3vh, 14px); color: #cbd5e1; }
+            .music-card { background: linear-gradient(135deg, rgba(22, 24, 32, 0.90) 0%, rgba(10, 11, 16, 0.96) 100%); border: 1px solid rgba(255, 255, 255, 0.14); border-bottom: 1.5px solid var(--neon-red); border-radius: 18px; padding: clamp(8px, 2vh, 13px) 14px; display: flex; align-items: center; gap: 12px; }
+            .album-art { width: clamp(44px, 11vh, 56px); height: clamp(44px, 11vh, 56px); border-radius: 14px; background: linear-gradient(145deg, #2a080c, #120406); border: 1.5px solid var(--neon-red); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
             .music-meta { flex: 1; overflow: hidden; }
-            .music-title { font-size: clamp(15px, 3.6vh, 18px); font-weight: 600; }
+            .music-title { font-size: clamp(15px, 3.6vh, 18px); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
             .music-sub { font-size: clamp(11px, 2.6vh, 13px); color: #94a3b8; margin-bottom: 6px; }
             .music-controls { display: flex; align-items: center; gap: 16px; }
-            .m-btn { background: none; border: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+            .m-btn { background: none; border: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; }
             .m-btn.play { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.65); background: rgba(255,255,255,0.08); }
-            .speedo-wrapper { position: relative; width: clamp(210px, 56vh, 320px); height: clamp(210px, 56vh, 320px); border-radius: 50%; background: radial-gradient(circle at 50% 60%, rgba(18, 25, 42, 0.88) 0%, rgba(6, 8, 14, 0.96) 72%); border: 3px solid #ff2a32; box-shadow: 0 0 32px rgba(255, 30, 39, 0.7); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+            .speedo-wrapper { position: relative; width: clamp(215px, 57vh, 325px); height: clamp(215px, 57vh, 325px); border-radius: 50%; background: radial-gradient(circle at 50% 60%, rgba(18, 25, 42, 0.90) 0%, rgba(6, 8, 14, 0.97) 72%); border: 3px solid #ff2a32; box-shadow: 0 0 32px rgba(255, 30, 39, 0.7); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; transition: border-color 0.25s, box-shadow 0.25s; }
+            .speedo-wrapper.speed-alert { border-color: #ff9800; box-shadow: 0 0 42px rgba(255, 152, 0, 0.95); }
             .speedo-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-            .speedo-readout { position: relative; z-index: 3; text-align: center; margin-top: -18px; }
+            .speedo-readout { position: relative; z-index: 3; text-align: center; margin-top: -10px; }
             .speed-val { font-size: clamp(46px, 13vh, 72px); font-weight: 800; font-style: italic; line-height: 0.9; }
-            .speed-unit { font-size: clamp(14px, 3.6vh, 19px); color: #cbd5e1; font-weight: 500; }
+            .speed-unit { font-size: clamp(13px, 3.4vh, 18px); color: #cbd5e1; font-weight: 500; }
+            .telemetry-pill { margin-top: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); font-size: clamp(10px, 2.5vh, 12px); color: #e2e8f0; letter-spacing: 0.4px; }
             .dock-bar { position: relative; z-index: 6; padding: 6px 24px 10px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
-            .dock-item { height: clamp(52px, 15vh, 84px); border-radius: 18px; background: var(--dock-bg); border: 1px solid rgba(255, 255, 255, 0.14); border-bottom: 2px solid rgba(255, 42, 50, 0.75); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
-            .dock-label { font-size: clamp(11px, 2.8vh, 13px); font-weight: 500; color: #f1f5f9; }
+            .dock-item { height: clamp(54px, 15.5vh, 84px); border-radius: 18px; background: var(--dock-bg); border: 1px solid rgba(255, 255, 255, 0.14); border-bottom: 2px solid rgba(255, 42, 50, 0.75); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; cursor: pointer; transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s; }
+            .dock-item:active { transform: scale(0.93); border-color: #ff1e27; box-shadow: 0 0 18px rgba(255, 30, 39, 0.55); }
+            .dock-item svg { width: clamp(18px, 4.5vh, 24px); height: clamp(18px, 4.5vh, 24px); }
+            .dock-label { font-size: clamp(11px, 2.7vh, 13px); font-weight: 500; color: #f1f5f9; }
             .apps-modal { position: fixed; inset: 20px; z-index: 50; background: rgba(10, 12, 18, 0.96); border: 1.5px solid var(--neon-red); border-radius: 24px; display: none; flex-direction: column; padding: 20px; }
             .apps-modal.open { display: flex; }
             .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.12); }
@@ -76,31 +82,32 @@ jobs:
             <div class="neon-frame"></div>
             <header class="top-bar">
               <div class="top-left">
-                <button class="top-btn" onclick="triggerAction('home_system')"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button>
+                <button class="top-btn" onclick="triggerAction('home_system')"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button>
                 <span class="top-clock" id="topClock">19:45</span>
-                <button class="voice-btn" id="voiceBtn" onclick="startVoice()"><span id="voiceLabel">Voz</span></button>
+                <button class="voice-btn" id="voiceBtn" onclick="startVoice()"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg><span id="voiceLabel">Voz</span></button>
               </div>
               <div class="top-right">
+                <button class="top-btn" onclick="toggleNightMode()" id="nightBtn" title="Modo Día/Noche">🌙</button>
                 <button class="top-btn" onclick="triggerAction('bluetooth')"><span style="color:#60a5fa;font-weight:700">BT</span></button>
-                <span class="status-temp">24°C</span>
-                <button class="top-btn" onclick="closeAppsModal()"><span style="font-size:20px">↩</span></button>
+                <span class="status-temp" id="topTemp">20°C</span>
+                <button class="top-btn" onclick="closeAppsModal()"><span style="font-size:18px">↩</span></button>
               </div>
             </header>
             <main class="main-stage">
               <div class="left-column">
                 <div>
                   <div class="hero-time" id="heroClock">19:45</div>
-                  <div class="hero-date" id="heroDate">Dom, 13 Dic 2026</div>
+                  <div class="hero-date" id="heroDate">Lun, 14 Dic 2026</div>
                   <div class="weather-row">
                     <div class="weather-divider"></div>
-                    <div class="weather-info"><div class="temp">24°C</div><div class="city">Bogotá</div></div>
+                    <div class="weather-info"><div class="temp" id="heroTemp">20°C</div><div class="city" id="heroWeatherDesc">Bogotá · En vivo</div></div>
                   </div>
                 </div>
                 <div class="music-card">
                   <div class="album-art"><span style="color:#ff2a32;font-size:22px">♪</span></div>
                   <div class="music-meta">
-                    <div class="music-title">Mi Música</div>
-                    <div class="music-sub">Disfruta cada viaje</div>
+                    <div class="music-title">Mégane Audio</div>
+                    <div class="music-sub">Control multimedia activo</div>
                     <div class="music-controls">
                       <button class="m-btn" onclick="mediaCmd('prev')">⏮</button>
                       <button class="m-btn play" onclick="mediaCmd('playpause')">▶</button>
@@ -109,22 +116,23 @@ jobs:
                   </div>
                 </div>
               </div>
-              <div class="speedo-wrapper">
+              <div class="speedo-wrapper" id="speedoBox">
                 <svg class="speedo-svg" viewBox="0 0 300 300" id="speedoSvg"></svg>
                 <div class="speedo-readout">
                   <div class="speed-val" id="speedValue">0</div>
                   <div class="speed-unit">km/h</div>
+                  <div class="telemetry-pill" id="telemetryPill">N · 2640 m</div>
                 </div>
               </div>
             </main>
             <footer class="dock-bar">
-              <div class="dock-item" onclick="triggerAction('maps')"><span class="dock-label">Maps</span></div>
-              <div class="dock-item" onclick="triggerAction('youtube')"><span class="dock-label">YouTube</span></div>
-              <div class="dock-item" onclick="triggerAction('whatsapp')"><span class="dock-label">WhatsApp</span></div>
-              <div class="dock-item" onclick="triggerAction('phone')"><span class="dock-label">Teléfono</span></div>
-              <div class="dock-item" onclick="triggerAction('spotify')"><span class="dock-label">Spotify</span></div>
-              <div class="dock-item" onclick="triggerAction('radio')"><span class="dock-label">Radio</span></div>
-              <div class="dock-item" onclick="openAppsModal()"><span class="dock-label">Apps</span></div>
+              <div class="dock-item" onclick="triggerAction('maps')"><svg viewBox="0 0 24 24" fill="#34d399"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z"/></svg><span class="dock-label">Maps</span></div>
+              <div class="dock-item" onclick="triggerAction('youtube')"><svg viewBox="0 0 24 24" fill="#ff1e27"><path d="M10 15l5.19-3L10 9v6m11.56-7.83c.13.47.22 1.1.28 1.9.07.8.1 1.49.1 2.09L22 12c0 2.19-.16 3.8-.44 4.83-.25.9-.83 1.48-1.73 1.73-.47.13-1.33.22-2.65.28-1.3.07-2.49.1-3.59.1L12 19c-4.19 0-6.8-.16-7.83-.44-.9-.25-1.48-.83-1.73-1.73-.13-.47-.22-1.1-.28-1.9-.07-.8-.1-1.49-.1-2.09L2 12c0-2.19.16-3.8.44-4.83.25-.9.83-1.48 1.73-1.73.47-.13 1.33-.22 2.65-.28 1.3-.07 2.49-.1 3.59-.1L12 5c4.19 0 6.8.16 7.83.44.9.25 1.48.83 1.73 1.73z"/></svg><span class="dock-label">YouTube</span></div>
+              <div class="dock-item" onclick="triggerAction('whatsapp')"><svg viewBox="0 0 24 24" fill="#25d366"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.96 1.38-.51.08-1.15.11-1.86-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.37.79-.37.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.83 2.02.9 2.17.07.15.12.32.02.52-.1.2-.15.32-.3.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.01.96.3.15.49.22.56.34.07.13.07.73-.17 1.41z"/></svg><span class="dock-label">WhatsApp</span></div>
+              <div class="dock-item" onclick="triggerAction('phone')"><svg viewBox="0 0 24 24" fill="#60a5fa"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg><span class="dock-label">Teléfono</span></div>
+              <div class="dock-item" onclick="triggerAction('spotify')"><svg viewBox="0 0 24 24" fill="#1db954"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm4.59 14.42a.62.62 0 01-.85.21c-2.34-1.43-5.29-1.75-8.76-.96a.62.62 0 11-.28-1.21c3.8-.87 7.06-.5 9.68 1.1.3.18.39.57.21.86zm1.22-2.72a.78.78 0 01-1.07.26c-2.68-1.65-6.76-2.12-9.93-1.16a.78.78 0 11-.45-1.49c3.62-1.1 8.12-.57 11.19 1.32.37.22.48.7.26 1.07zm.11-2.83C14.71 8.96 9.41 8.79 6.34 9.72a.93.93 0 11-.54-1.78c3.52-1.07 9.37-.86 13.07 1.34a.93.93 0 01-.95 1.59z"/></svg><span class="dock-label">Spotify</span></div>
+              <div class="dock-item" onclick="triggerAction('radio')"><svg viewBox="0 0 24 24" fill="#f59e0b"><path d="M3.24 6.15C2.51 6.43 2 7.17 2 8v12a2 2 0 002 2h16a2 2 0 002-2V8c0-1.1-.9-2-2-2H8.3l8.26-3.34L15.88 1 3.24 6.15zM7 20a3 3 0 110-6 3 3 0 010 6zm13-8h-2v-2h-2v2H4V8h16v4z"/></svg><span class="dock-label">Radio</span></div>
+              <div class="dock-item" onclick="openAppsModal()"><svg viewBox="0 0 24 24" fill="#e2e8f0"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg><span class="dock-label">Apps</span></div>
             </footer>
             <div class="apps-modal" id="appsModal">
               <div class="modal-header"><h2>Aplicaciones</h2><button class="top-btn" onclick="closeAppsModal()">Cerrar ✕</button></div>
@@ -141,6 +149,29 @@ jobs:
               document.getElementById('heroDate').textContent = dias[now.getDay()] + ', ' + now.getDate() + ' ' + meses[now.getMonth()] + ' ' + now.getFullYear();
             }
             setInterval(updateClock, 1000); updateClock();
+
+            function toggleNightMode() {
+              const isNight = document.body.classList.toggle('night-mode');
+              document.getElementById('nightBtn').textContent = isNight ? '☀️' : '🌙';
+            }
+
+            let weatherLoaded = false;
+            function fetchLiveWeather(lat, lon) {
+              if (weatherLoaded) return;
+              weatherLoaded = true;
+              fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current_weather=true')
+                .then(r => r.json())
+                .then(d => {
+                  if (d && d.current_weather) {
+                    const temp = Math.round(d.current_weather.temperature) + '°C';
+                    document.getElementById('topTemp').textContent = temp;
+                    document.getElementById('heroTemp').textContent = temp;
+                    document.getElementById('heroWeatherDesc').textContent = 'Bogotá · Tiempo real';
+                  }
+                }).catch(() => {});
+            }
+            fetchLiveWeather(4.6097, -74.0817);
+
             const svg = document.getElementById('speedoSvg');
             const cx = 150, cy = 150, r = 126, startAngle = 155, endAngle = 385;
             function polar(c, rad, a) { const rA = (a * Math.PI) / 180; return { x: c + rad * Math.cos(rA), y: c + rad * Math.sin(rA) }; }
@@ -156,12 +187,42 @@ jobs:
               h += '<line x1="' + p1.x + '" y1="' + p1.y + '" x2="' + p2.x + '" y2="' + p2.y + '" stroke="#fff" stroke-width="2.5"/><text x="' + pt.x + '" y="' + (pt.y + 5) + '" fill="#f8fafc" font-size="14" font-weight="700" text-anchor="middle">' + v + '</text>';
             }
             svg.innerHTML = h;
+
             window.updateSpeed = function(kmh) {
               const c = Math.max(0, Math.min(200, kmh));
               document.getElementById('speedValue').textContent = c;
               const ang = startAngle + (c / 200) * (endAngle - startAngle);
               document.getElementById('activeSpeedArc').setAttribute('d', arc(cx, cy, r, startAngle, Math.max(startAngle + 0.5, ang)));
+              document.getElementById('speedoBox').classList.toggle('speed-alert', c > 50);
             };
+
+            function getCardinal(deg) {
+              if (deg < 0) return 'N';
+              const dirs = ['N','NE','E','SE','S','SO','O','NO'];
+              return dirs[Math.round(deg / 45) % 8];
+            }
+
+            window.updateTelemetry = function(kmh, alt, bearing, lat, lon) {
+              window.updateSpeed(kmh);
+              document.getElementById('telemetryPill').textContent = getCardinal(bearing) + ' · ' + alt + ' m';
+              if (lat && lon) { weatherLoaded = false; fetchLiveWeather(lat, lon); }
+            };
+
+            (function bootSweep() {
+              let step = 0;
+              const timer = setInterval(() => {
+                step += 10;
+                if (step <= 200) {
+                  window.updateSpeed(step);
+                } else if (step <= 400) {
+                  window.updateSpeed(400 - step);
+                } else {
+                  window.updateSpeed(0);
+                  clearInterval(timer);
+                }
+              }, 22);
+            })();
+
             window.onVoiceState = function(st, lbl) {
               document.getElementById('voiceLabel').textContent = lbl;
               document.getElementById('voiceBtn').classList.toggle('listening', st === 'listening');
