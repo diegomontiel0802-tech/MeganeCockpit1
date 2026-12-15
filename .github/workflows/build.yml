@@ -15,9 +15,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.5'
-      - name: Clean BOM from all project files
-        run: find . -type f \( -name "*.gradle" -o -name "*.kt" -o -name "*.xml" -o -name "*.properties" \) -exec sed -i '1s/^\xEF\xBB\xBF//' {} +
-      - name: Generate index.html inside assets
+      - name: Clean BOM and compress background for ultra-low RAM
+        run: |
+          find . -type f \( -name "*.gradle" -o -name "*.kt" -o -name "*.xml" -o -name "*.properties" \) -exec sed -i '1s/^\xEF\xBB\xBF//' {} +
+          sudo apt-get update && sudo apt-get install -y imagemagick
+          for img in app/src/main/assets/car_bg.png app/src/main/assets/car_bg.jpg; do
+            if [ -f "$img" ]; then
+              convert "$img" -resize 854x480\> -strip -quality 76 "$img"
+            fi
+          done
+      - name: Generate ultra-light index.html
         run: |
           mkdir -p app/src/main/assets
           cat << 'EOF' > app/src/main/assets/index.html
@@ -28,74 +35,59 @@ jobs:
           <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
           <title>Mégane Cockpit OEM</title>
           <style>
-            :root { --neon-red: #ff1e27; --neon-glow: rgba(255, 30, 39, 0.75); --dock-bg: linear-gradient(180deg, rgba(30,33,42,0.88) 0%, rgba(10,11,15,0.96) 100%); }
-            * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
-            body { width: 100vw; height: 100vh; overflow: hidden; background: #06070a; color: #ffffff; display: flex; flex-direction: column; justify-content: space-between; position: relative; transition: filter 0.35s ease; }
-            body.night-mode { filter: brightness(0.68) contrast(1.08); }
-            .boot-splash { position: fixed; inset: 0; z-index: 999; background: radial-gradient(circle at center, #151822 0%, #050609 78%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; transition: opacity 0.65s ease, visibility 0.65s ease; }
-            .boot-splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-            .renault-logo { width: clamp(95px, 24vh, 145px); height: clamp(115px, 30vh, 175px); filter: drop-shadow(0 0 24px rgba(255, 30, 39, 0.65)); animation: pulseLogo 1.8s ease-in-out infinite alternate; }
-            .boot-title { font-size: clamp(22px, 5.5vh, 34px); font-weight: 800; letter-spacing: 6px; background: linear-gradient(180deg, #ffffff 30%, #94a3b8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-            .boot-sub { font-size: clamp(11px, 2.8vh, 14px); letter-spacing: 4px; color: #ff2a32; font-weight: 600; text-transform: uppercase; }
-            @keyframes pulseLogo { from { transform: scale(0.96); filter: drop-shadow(0 0 16px rgba(255,30,39,0.45)); } to { transform: scale(1.03); filter: drop-shadow(0 0 32px rgba(255,30,39,0.9)); } }
-            .bg-scene { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,7,12,0.93) 0%, rgba(5,7,12,0.24) 32%, rgba(5,7,12,0.24) 68%, rgba(5,7,12,0.93) 100%), linear-gradient(180deg, rgba(5,7,12,0.78) 0%, rgba(5,7,12,0.14) 25%, rgba(5,7,12,0.90) 100%), url('car_bg.png') center 52% / cover no-repeat, url('car_bg.jpg') center 52% / cover no-repeat; z-index: 0; }
-            .neon-frame { position: absolute; inset: 4px; border-radius: 22px; border: 1.5px solid rgba(255, 255, 255, 0.18); box-shadow: inset 0 0 28px rgba(255, 30, 39, 0.35); pointer-events: none; z-index: 10; }
-            .top-bar { position: relative; z-index: 5; height: clamp(42px, 11vh, 56px); padding: 0 24px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(180deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 100%); }
-            .top-left, .top-right { display: flex; align-items: center; gap: 14px; }
-            .top-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 6px 10px; border-radius: 10px; transition: transform 0.12s; }
-            .top-btn:active { transform: scale(0.92); background: rgba(255,30,39,0.25); }
-            .voice-btn { display: flex; align-items: center; gap: 7px; padding: 5px 14px; border-radius: 999px; background: rgba(255, 30, 39, 0.2); border: 1px solid rgba(255, 42, 50, 0.75); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
-            .voice-btn.listening { background: rgba(255, 30, 39, 0.65); box-shadow: 0 0 20px var(--neon-glow); }
-            .top-clock { font-size: clamp(18px, 4.5vh, 22px); font-weight: 500; }
-            .status-temp { font-size: clamp(16px, 4vh, 20px); font-weight: 600; color: #f8fafc; }
-            .main-stage { position: relative; z-index: 5; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; padding: 4px 32px; }
-            .left-column { display: flex; flex-direction: column; justify-content: space-between; height: 96%; width: clamp(265px, 38vw, 355px); }
-            .hero-time { font-size: clamp(46px, 14vh, 74px); font-weight: 700; font-style: italic; line-height: 0.95; background: linear-gradient(180deg, #ffffff 35%, #a8b2c1 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-            .hero-date { font-size: clamp(14px, 3.6vh, 19px); color: #e2e8f0; margin-top: 4px; }
-            .weather-row { display: flex; align-items: center; gap: 12px; margin-top: clamp(6px, 2vh, 12px); }
-            .weather-divider { width: 2px; height: clamp(28px, 7vh, 40px); background: var(--neon-red); border-radius: 2px; }
-            .weather-info .temp { font-size: clamp(20px, 5vh, 26px); font-weight: 600; line-height: 1.1; }
-            .weather-info .city { font-size: clamp(12px, 3vh, 14px); color: #cbd5e1; }
-            .music-card { background: linear-gradient(135deg, rgba(22, 24, 32, 0.90) 0%, rgba(10, 11, 16, 0.96) 100%); border: 1px solid rgba(255, 255, 255, 0.14); border-bottom: 1.5px solid var(--neon-red); border-radius: 18px; padding: clamp(8px, 2vh, 13px) 14px; display: flex; align-items: center; gap: 12px; }
-            .album-art { width: clamp(44px, 11vh, 56px); height: clamp(44px, 11vh, 56px); border-radius: 14px; background: linear-gradient(145deg, #2a080c, #120406); border: 1.5px solid var(--neon-red); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+            * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; font-family: sans-serif; }
+            body { width: 100vw; height: 100vh; overflow: hidden; background: #06070a; color: #fff; display: flex; flex-direction: column; justify-content: space-between; position: relative; }
+            body.night-mode { opacity: 0.72; }
+            .boot-splash { position: fixed; inset: 0; z-index: 999; background: #06070a; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+            .boot-title { font-size: 28px; font-weight: 800; letter-spacing: 6px; color: #f8fafc; }
+            .boot-sub { font-size: 12px; letter-spacing: 4px; color: #ff2a32; font-weight: 600; text-transform: uppercase; }
+            .bg-scene { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,7,12,0.92) 0%, rgba(5,7,12,0.22) 32%, rgba(5,7,12,0.22) 68%, rgba(5,7,12,0.92) 100%), linear-gradient(180deg, rgba(5,7,12,0.75) 0%, rgba(5,7,12,0.12) 25%, rgba(5,7,12,0.88) 100%), url('car_bg.png') center 52% / cover no-repeat, url('car_bg.jpg') center 52% / cover no-repeat; z-index: 0; }
+            .neon-frame { position: absolute; inset: 4px; border-radius: 18px; border: 1.5px solid rgba(255, 42, 50, 0.45); pointer-events: none; z-index: 10; }
+            .top-bar { position: relative; z-index: 5; height: 48px; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.65); }
+            .top-left, .top-right { display: flex; align-items: center; gap: 12px; }
+            .top-btn { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: #fff; padding: 6px 10px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+            .voice-btn { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background: rgba(255, 30, 39, 0.28); border: 1px solid #ff2a32; color: #fff; font-size: 13px; font-weight: 600; }
+            .top-clock { font-size: 20px; font-weight: 500; }
+            .status-temp { font-size: 18px; font-weight: 600; }
+            .main-stage { position: relative; z-index: 5; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; padding: 4px 28px; }
+            .left-column { display: flex; flex-direction: column; justify-content: space-between; height: 95%; width: 320px; }
+            .hero-time { font-size: clamp(44px, 13vh, 68px); font-weight: 700; font-style: italic; line-height: 0.95; }
+            .hero-date { font-size: 16px; color: #e2e8f0; margin-top: 4px; }
+            .weather-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+            .weather-divider { width: 2px; height: 32px; background: #ff1e27; }
+            .weather-info .temp { font-size: 22px; font-weight: 600; }
+            .weather-info .city { font-size: 13px; color: #cbd5e1; }
+            .music-card { background: #0e1016; border: 1px solid rgba(255,255,255,0.14); border-bottom: 2px solid #ff1e27; border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+            .album-art { width: 48px; height: 48px; border-radius: 12px; background: #22070a; border: 1.5px solid #ff1e27; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
             .music-meta { flex: 1; overflow: hidden; }
-            .music-title { font-size: clamp(15px, 3.6vh, 18px); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-            .music-sub { font-size: clamp(11px, 2.6vh, 13px); color: #94a3b8; margin-bottom: 6px; }
+            .music-title { font-size: 16px; font-weight: 600; }
+            .music-sub { font-size: 12px; color: #94a3b8; margin-bottom: 5px; }
             .music-controls { display: flex; align-items: center; gap: 16px; }
-            .m-btn { background: none; border: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; }
-            .m-btn.play { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.65); background: rgba(255,255,255,0.08); }
-            .speedo-wrapper { position: relative; width: clamp(215px, 57vh, 325px); height: clamp(215px, 57vh, 325px); border-radius: 50%; background: radial-gradient(circle at 50% 60%, rgba(18, 25, 42, 0.90) 0%, rgba(6, 8, 14, 0.97) 72%); border: 3px solid #ff2a32; box-shadow: 0 0 32px rgba(255, 30, 39, 0.7); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; transition: border-color 0.25s, box-shadow 0.25s; }
-            .speedo-wrapper.speed-alert { border-color: #ff9800; box-shadow: 0 0 42px rgba(255, 152, 0, 0.95); }
+            .m-btn { background: none; border: none; color: #fff; font-size: 16px; }
+            .m-btn.play { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.65); }
+            .speedo-wrapper { position: relative; width: clamp(210px, 55vh, 300px); height: clamp(210px, 55vh, 300px); border-radius: 50%; background: #080a10; border: 3px solid #ff2a32; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+            .speedo-wrapper.speed-alert { border-color: #ff9800; }
             .speedo-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-            .speedo-readout { position: relative; z-index: 3; text-align: center; margin-top: -10px; }
-            .speed-val { font-size: clamp(46px, 13vh, 72px); font-weight: 800; font-style: italic; line-height: 0.9; }
-            .speed-unit { font-size: clamp(13px, 3.4vh, 18px); color: #cbd5e1; font-weight: 500; }
-            .telemetry-pill { margin-top: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); font-size: clamp(10px, 2.5vh, 12px); color: #e2e8f0; letter-spacing: 0.4px; }
-            .dock-bar { position: relative; z-index: 6; padding: 6px 24px 10px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
-            .dock-item { height: clamp(54px, 15.5vh, 84px); border-radius: 18px; background: var(--dock-bg); border: 1px solid rgba(255, 255, 255, 0.14); border-bottom: 2px solid rgba(255, 42, 50, 0.75); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; cursor: pointer; transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s; }
-            .dock-item:active { transform: scale(0.93); border-color: #ff1e27; box-shadow: 0 0 18px rgba(255, 30, 39, 0.55); }
-            .dock-item svg { width: clamp(18px, 4.5vh, 24px); height: clamp(18px, 4.5vh, 24px); }
-            .dock-label { font-size: clamp(11px, 2.7vh, 13px); font-weight: 500; color: #f1f5f9; }
-            .apps-modal { position: fixed; inset: 20px; z-index: 50; background: rgba(10, 12, 18, 0.96); border: 1.5px solid var(--neon-red); border-radius: 24px; display: none; flex-direction: column; padding: 20px; }
+            .speedo-readout { position: relative; z-index: 3; text-align: center; margin-top: -8px; }
+            .speed-val { font-size: clamp(44px, 12vh, 68px); font-weight: 800; font-style: italic; line-height: 0.9; }
+            .speed-unit { font-size: 15px; color: #cbd5e1; }
+            .telemetry-pill { margin-top: 6px; padding: 2px 10px; border-radius: 999px; background: rgba(255,255,255,0.08); font-size: 11px; color: #e2e8f0; }
+            .dock-bar { position: relative; z-index: 6; padding: 6px 22px 10px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+            .dock-item { height: clamp(52px, 15vh, 76px); border-radius: 16px; background: #101218; border: 1px solid rgba(255,255,255,0.14); border-bottom: 2px solid #ff2a32; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+            .dock-item svg { width: 22px; height: 22px; }
+            .dock-label { font-size: 12px; color: #f1f5f9; }
+            .apps-modal { position: fixed; inset: 16px; z-index: 50; background: #0a0c12; border: 1.5px solid #ff1e27; border-radius: 20px; display: none; flex-direction: column; padding: 16px; }
             .apps-modal.open { display: flex; }
-            .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.12); }
-            .apps-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-            .app-tile { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 14px 10px; text-align: center; font-size: 14px; cursor: pointer; }
+            .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+            .apps-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px; }
+            .app-tile { background: #161922; border-radius: 12px; padding: 12px 8px; text-align: center; font-size: 13px; }
           </style>
           </head>
           <body>
             <div class="boot-splash" id="bootSplash">
-              <svg class="renault-logo" viewBox="0 0 120 150" fill="none">
-                <defs>
-                  <linearGradient id="chromeGrad" x1="0" y1="0" x2="120" y2="150" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#ffffff"/>
-                    <stop offset="45%" stop-color="#cbd5e1"/>
-                    <stop offset="75%" stop-color="#64748b"/>
-                    <stop offset="100%" stop-color="#f8fafc"/>
-                  </linearGradient>
-                </defs>
-                <polygon points="60,6 112,75 60,144 8,75" stroke="url(#chromeGrad)" stroke-width="11" fill="rgba(255,255,255,0.03)"/>
-                <polygon points="60,28 94,75 60,122 26,75" stroke="url(#chromeGrad)" stroke-width="7" fill="none"/>
+              <svg width="110" height="135" viewBox="0 0 120 150" fill="none">
+                <polygon points="60,6 112,75 60,144 8,75" stroke="#e2e8f0" stroke-width="11"/>
+                <polygon points="60,28 94,75 60,122 26,75" stroke="#94a3b8" stroke-width="7"/>
               </svg>
               <div class="boot-title">RENAULT</div>
               <div class="boot-sub">Mégane II · Cockpit Digital</div>
@@ -104,15 +96,15 @@ jobs:
             <div class="neon-frame"></div>
             <header class="top-bar">
               <div class="top-left">
-                <button class="top-btn" onclick="triggerAction('home_system')"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button>
+                <button class="top-btn" onclick="triggerAction('home_system')"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button>
                 <span class="top-clock" id="topClock">19:45</span>
-                <button class="voice-btn" id="voiceBtn" onclick="startVoice()"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg><span id="voiceLabel">Voz</span></button>
+                <button class="voice-btn" onclick="startVoice()"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg><span>Voz</span></button>
               </div>
               <div class="top-right">
-                <button class="top-btn" onclick="toggleNightMode()" id="nightBtn" title="Modo Día/Noche">🌙</button>
+                <button class="top-btn" onclick="toggleNightMode()" id="nightBtn">🌙</button>
                 <button class="top-btn" onclick="triggerAction('bluetooth')"><span style="color:#60a5fa;font-weight:700">BT</span></button>
                 <span class="status-temp" id="topTemp">20°C</span>
-                <button class="top-btn" onclick="closeAppsModal()"><span style="font-size:18px">↩</span></button>
+                <button class="top-btn" onclick="closeAppsModal()">↩</button>
               </div>
             </header>
             <main class="main-stage">
@@ -126,7 +118,7 @@ jobs:
                   </div>
                 </div>
                 <div class="music-card">
-                  <div class="album-art"><span style="color:#ff2a32;font-size:22px">♪</span></div>
+                  <div class="album-art"><span style="color:#ff2a32;font-size:20px">♪</span></div>
                   <div class="music-meta">
                     <div class="music-title">Mégane Audio</div>
                     <div class="music-sub">Control multimedia activo</div>
@@ -163,21 +155,24 @@ jobs:
           <script>
             const dias = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
             const meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+            let lastMinute = -1, lastSpeed = -1, weatherLoaded = false;
+
             function updateClock() {
               const now = new Date();
-              const t = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+              if (now.getMinutes() === lastMinute) return;
+              lastMinute = now.getMinutes();
+              const t = String(now.getHours()).padStart(2,'0') + ':' + String(lastMinute).padStart(2,'0');
               document.getElementById('topClock').textContent = t;
               document.getElementById('heroClock').textContent = t;
               document.getElementById('heroDate').textContent = dias[now.getDay()] + ', ' + now.getDate() + ' ' + meses[now.getMonth()] + ' ' + now.getFullYear();
             }
-            setInterval(updateClock, 1000); updateClock();
+            setInterval(updateClock, 10000); updateClock();
 
             function toggleNightMode() {
               const isNight = document.body.classList.toggle('night-mode');
               document.getElementById('nightBtn').textContent = isNight ? '☀️' : '🌙';
             }
 
-            let weatherLoaded = false;
             function fetchLiveWeather(lat, lon) {
               if (weatherLoaded) return;
               weatherLoaded = true;
@@ -188,7 +183,7 @@ jobs:
                     const temp = Math.round(d.current_weather.temperature) + '°C';
                     document.getElementById('topTemp').textContent = temp;
                     document.getElementById('heroTemp').textContent = temp;
-                    document.getElementById('heroWeatherDesc').textContent = 'Bogotá · Tiempo real';
+                    document.getElementById('heroWeatherDesc').textContent = 'Bogotá · En vivo';
                   }
                 }).catch(() => {});
             }
@@ -212,56 +207,47 @@ jobs:
 
             window.updateSpeed = function(kmh) {
               const c = Math.max(0, Math.min(200, kmh));
+              if (c === lastSpeed) return;
+              lastSpeed = c;
               document.getElementById('speedValue').textContent = c;
               const ang = startAngle + (c / 200) * (endAngle - startAngle);
               document.getElementById('activeSpeedArc').setAttribute('d', arc(cx, cy, r, startAngle, Math.max(startAngle + 0.5, ang)));
               document.getElementById('speedoBox').classList.toggle('speed-alert', c > 50);
             };
 
-            function getCardinal(deg) {
-              if (deg < 0) return 'N';
-              const dirs = ['N','NE','E','SE','S','SO','O','NO'];
-              return dirs[Math.round(deg / 45) % 8];
-            }
-
+            const dirs = ['N','NE','E','SE','S','SO','O','NO'];
             window.updateTelemetry = function(kmh, alt, bearing, lat, lon) {
               window.updateSpeed(kmh);
-              document.getElementById('telemetryPill').textContent = getCardinal(bearing) + ' · ' + alt + ' m';
-              if (lat && lon) { weatherLoaded = false; fetchLiveWeather(lat, lon); }
+              const card = bearing < 0 ? 'N' : dirs[Math.round(bearing / 45) % 8];
+              document.getElementById('telemetryPill').textContent = card + ' · ' + alt + ' m';
+              if (lat && lon && !weatherLoaded) fetchLiveWeather(lat, lon);
             };
 
             function runBootSweep() {
               let step = 0;
               const timer = setInterval(() => {
-                step += 5;
-                if (step <= 200) {
-                  window.updateSpeed(step);
-                } else if (step <= 400) {
-                  window.updateSpeed(400 - step);
-                } else {
-                  window.updateSpeed(0);
-                  clearInterval(timer);
-                }
-              }, 20);
+                step += 25;
+                if (step <= 200) window.updateSpeed(step);
+                else if (step <= 400) window.updateSpeed(400 - step);
+                else { window.updateSpeed(0); clearInterval(timer); }
+              }, 50);
             }
 
             setTimeout(() => {
-              document.getElementById('bootSplash').classList.add('hidden');
-              setTimeout(runBootSweep, 300);
-            }, 2200);
+              const splash = document.getElementById('bootSplash');
+              if (splash) splash.remove();
+              runBootSweep();
+            }, 1200);
 
-            window.onVoiceState = function(st, lbl) {
-              document.getElementById('voiceLabel').textContent = lbl;
-              document.getElementById('voiceBtn').classList.toggle('listening', st === 'listening');
-            };
             function startVoice() { if (window.AndroidCar) AndroidCar.startVoice(); }
             function triggerAction(a) { if (window.AndroidCar) AndroidCar.openApp(a); }
             function mediaCmd(c) { if (window.AndroidCar) AndroidCar.mediaControl(c); }
             function openAppsModal() {
               document.getElementById('appsModal').classList.add('open');
-              if (window.AndroidCar) {
+              const grid = document.getElementById('appsGrid');
+              if (!grid.innerHTML && window.AndroidCar) {
                 const apps = JSON.parse(AndroidCar.getInstalledApps());
-                document.getElementById('appsGrid').innerHTML = apps.map(a => '<div class="app-tile" onclick="AndroidCar.launchPackage(\'' + a.pkg + '\')">' + a.name + '</div>').join('');
+                grid.innerHTML = apps.map(a => '<div class="app-tile" onclick="AndroidCar.launchPackage(\'' + a.pkg + '\')">' + a.name + '</div>').join('');
               }
             }
             function closeAppsModal() { document.getElementById('appsModal').classList.remove('open'); }
