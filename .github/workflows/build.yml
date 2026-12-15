@@ -32,6 +32,12 @@ jobs:
             * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
             body { width: 100vw; height: 100vh; overflow: hidden; background: #06070a; color: #ffffff; display: flex; flex-direction: column; justify-content: space-between; position: relative; transition: filter 0.35s ease; }
             body.night-mode { filter: brightness(0.68) contrast(1.08); }
+            .boot-splash { position: fixed; inset: 0; z-index: 999; background: radial-gradient(circle at center, #151822 0%, #050609 78%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; transition: opacity 0.65s ease, visibility 0.65s ease; }
+            .boot-splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+            .renault-logo { width: clamp(95px, 24vh, 145px); height: clamp(115px, 30vh, 175px); filter: drop-shadow(0 0 24px rgba(255, 30, 39, 0.65)); animation: pulseLogo 1.8s ease-in-out infinite alternate; }
+            .boot-title { font-size: clamp(22px, 5.5vh, 34px); font-weight: 800; letter-spacing: 6px; background: linear-gradient(180deg, #ffffff 30%, #94a3b8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+            .boot-sub { font-size: clamp(11px, 2.8vh, 14px); letter-spacing: 4px; color: #ff2a32; font-weight: 600; text-transform: uppercase; }
+            @keyframes pulseLogo { from { transform: scale(0.96); filter: drop-shadow(0 0 16px rgba(255,30,39,0.45)); } to { transform: scale(1.03); filter: drop-shadow(0 0 32px rgba(255,30,39,0.9)); } }
             .bg-scene { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,7,12,0.93) 0%, rgba(5,7,12,0.24) 32%, rgba(5,7,12,0.24) 68%, rgba(5,7,12,0.93) 100%), linear-gradient(180deg, rgba(5,7,12,0.78) 0%, rgba(5,7,12,0.14) 25%, rgba(5,7,12,0.90) 100%), url('car_bg.png') center 52% / cover no-repeat, url('car_bg.jpg') center 52% / cover no-repeat; z-index: 0; }
             .neon-frame { position: absolute; inset: 4px; border-radius: 22px; border: 1.5px solid rgba(255, 255, 255, 0.18); box-shadow: inset 0 0 28px rgba(255, 30, 39, 0.35); pointer-events: none; z-index: 10; }
             .top-bar { position: relative; z-index: 5; height: clamp(42px, 11vh, 56px); padding: 0 24px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(180deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 100%); }
@@ -78,6 +84,22 @@ jobs:
           </style>
           </head>
           <body>
+            <div class="boot-splash" id="bootSplash">
+              <svg class="renault-logo" viewBox="0 0 120 150" fill="none">
+                <defs>
+                  <linearGradient id="chromeGrad" x1="0" y1="0" x2="120" y2="150" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#ffffff"/>
+                    <stop offset="45%" stop-color="#cbd5e1"/>
+                    <stop offset="75%" stop-color="#64748b"/>
+                    <stop offset="100%" stop-color="#f8fafc"/>
+                  </linearGradient>
+                </defs>
+                <polygon points="60,6 112,75 60,144 8,75" stroke="url(#chromeGrad)" stroke-width="11" fill="rgba(255,255,255,0.03)"/>
+                <polygon points="60,28 94,75 60,122 26,75" stroke="url(#chromeGrad)" stroke-width="7" fill="none"/>
+              </svg>
+              <div class="boot-title">RENAULT</div>
+              <div class="boot-sub">Mégane II · Cockpit Digital</div>
+            </div>
             <div class="bg-scene"></div>
             <div class="neon-frame"></div>
             <header class="top-bar">
@@ -208,10 +230,10 @@ jobs:
               if (lat && lon) { weatherLoaded = false; fetchLiveWeather(lat, lon); }
             };
 
-            (function bootSweep() {
+            function runBootSweep() {
               let step = 0;
               const timer = setInterval(() => {
-                step += 10;
+                step += 5;
                 if (step <= 200) {
                   window.updateSpeed(step);
                 } else if (step <= 400) {
@@ -220,8 +242,13 @@ jobs:
                   window.updateSpeed(0);
                   clearInterval(timer);
                 }
-              }, 22);
-            })();
+              }, 20);
+            }
+
+            setTimeout(() => {
+              document.getElementById('bootSplash').classList.add('hidden');
+              setTimeout(runBootSweep, 300);
+            }, 2200);
 
             window.onVoiceState = function(st, lbl) {
               document.getElementById('voiceLabel').textContent = lbl;
