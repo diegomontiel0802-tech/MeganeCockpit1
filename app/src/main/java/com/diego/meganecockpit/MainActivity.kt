@@ -119,8 +119,15 @@ class MainActivity : AppCompatActivity(), LocationListener {
     override fun onLocationChanged(location: Location) {
         val rawKmh = if (location.hasSpeed()) location.speed * 3.6f else 0f
         val filteredKmh = if (rawKmh >= 3.0f) rawKmh.toInt() else 0
+        val alt = if (location.hasAltitude()) location.altitude.toInt() else 2640
+        val bearing = if (location.hasBearing()) location.bearing else -1f
+        val lat = location.latitude
+        val lon = location.longitude
         runOnUiThread {
-            webView.evaluateJavascript("if(window.updateSpeed) window.updateSpeed($filteredKmh);", null)
+            webView.evaluateJavascript(
+                "if(window.updateTelemetry) window.updateTelemetry($filteredKmh, $alt, $bearing, $lat, $lon);",
+                null
+            )
         }
     }
 
