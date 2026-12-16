@@ -2,6 +2,7 @@ package com.diego.meganecockpit
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -13,6 +14,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
+import android.speech.RecognizerIntent
 import android.view.KeyEvent
 import android.view.View
 import android.webkit.JavascriptInterface
@@ -37,6 +39,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
 
     companion object {
         private const val PERMISSION_REQUEST_CODE = 1001
+        private const val VOICE_REQUEST_CODE = 2002
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -107,8 +110,15 @@ class MainActivity : AppCompatActivity(), LocationListener {
     }
 
     private fun checkAndRequestPermissions() {
+        val needed = mutableListOf<String>()
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), PERMISSION_REQUEST_CODE)
+            needed.add(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.RECORD_AUDIO)
+        }
+        if (needed.isNotEmpty()) {
+            ActivityCompat.requestPermissions(this, needed.toTypedArray(), PERMISSION_REQUEST_CODE)
         } else {
             startLocationUpdates()
         }
@@ -157,6 +167,28 @@ class MainActivity : AppCompatActivity(), LocationListener {
         }
     }
 
+    private fun adjustSystemVolume(direction: Int, steps: Int = 3) {
+        try {
+            repeat(steps) {
+                audioManager.adjustStreamVolume(
+                    AudioManager.STREAM_MUSIC,
+                    direction,
+                    AudioManager.FLAG_SHOW_UI
+                )
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun setVolumePercentage(percent: Int) {
+        try {
+            val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            val target = ((percent.coerceIn(0, 100) / 100.0) * max).toInt()
+            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, AudioManager.FLAG_SHOW_UI)
+        } catch (_: Exception) {
+        }
+    }
+
     private fun launchRadioApp(): Boolean {
         val knownRadioPackages = listOf(
             "com.ts.radio", "com.tw.radio", "com.syu.radio",
@@ -198,29 +230,36 @@ class MainActivity : AppCompatActivity(), LocationListener {
 
     private fun startVoiceRecognition() {
         runOnUiThread {
-            val googleAssistIntents = listOf(
-                Intent(Intent.ACTION_ASSIST).apply {
-                    setPackage("com.google.android.googlequicksearchbox")
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                },
-                Intent(Intent.ACTION_VOICE_COMMAND).apply {
-                    setPackage("com.google.android.googlequicksearchbox")
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                },
-                Intent(Intent.ACTION_ASSIST).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                }
-            )
-            for (intent in googleAssistIntents) {
-                if (intent.resolveActivity(packageManager) != null) {
-                    try {
-                        startActivity(intent)
-                        return@runOnUiThread
-                    } catch (_: Exception) {
-                    }
+            // 1. Ventana flotante del micrófono de Google con retorno directo de voz
+            val recognizeIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                setPackage("com.google.android.googlequicksearchbox")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-CO")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Di: subir volumen, bajar volumen, Maps, YouTube, Spotify o Radio")
+            }
+            if (recognizeIntent.resolveActivity(packageManager) != null) {
+                try {
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(recognizeIntent, VOICE_REQUEST_CODE)
+                    return@runOnUiThread
+                } catch (_: Exception) {
                 }
             }
 
+            // 2. Alternativa directa: búsqueda por voz web de Google
+            val webSearchIntent = Intent(RecognizerIntent.ACTION_WEB_SEARCH).apply {
+                setPackage("com.google.android.googlequicksearchbox")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            if (webSearchIntent.resolveActivity(packageManager) != null) {
+                try {
+                    startActivity(webSearchIntent)
+                    return@runOnUiThread
+                } catch (_: Exception) {
+                }
+            }
+
+            // 3. Respaldo al asistente nativo del radio
             val nativeVoicePackages = listOf(
                 "com.txznet.adapter", "com.toppal.voice",
                 "com.aispeech.aios", "com.iflytek.cutefly.speechclient.hmi", "com.ts.voice"
@@ -235,7 +274,55 @@ class MainActivity : AppCompatActivity(), LocationListener {
                 }
             }
 
-            Toast.makeText(this, "Instala Google en Play Store para activar Voz", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Micrófono de Google no disponible", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == VOICE_REQUEST_CODE && resultCode == Activity.RESULT_OK) {
+            val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()?.lowercase(Locale.ROOT)?.trim() ?: return
+
+            when {
+                spoken.contains("subir volumen") || spoken.contains("sube el volumen") || spoken.contains("más volumen") ->
+                    adjustSystemVolume(AudioManager.ADJUST_RAISE, 3)
+                spoken.contains("bajar volumen") || spoken.contains("baja el volumen") || spoken.contains("menos volumen") ->
+                    adjustSystemVolume(AudioManager.ADJUST_LOWER, 3)
+                spoken.contains("silencio") || spoken.contains("mute") || spoken.contains("quitar volumen") ->
+                    setVolumePercentage(0)
+                spoken.contains("volumen al máximo") || spoken.contains("volumen máximo") || spoken.contains("todo el volumen") ->
+                    setVolumePercentage(90)
+                spoken.contains("volumen medio") || spoken.contains("mitad de volumen") ->
+                    setVolumePercentage(50)
+                spoken.contains("mapa") || spoken.contains("maps") || spoken.contains("navegar") ->
+                    launchTargetApp("maps")
+                spoken.contains("youtube") ->
+                    launchTargetApp("youtube")
+                spoken.contains("spotify") || spoken.contains("música") ->
+                    launchTargetApp("spotify")
+                spoken.contains("radio") || spoken.contains("emisora") ->
+                    launchTargetApp("radio")
+                spoken.contains("whatsapp") ->
+                    launchTargetApp("whatsapp")
+                spoken.contains("teléfono") || spoken.contains("llamar") ->
+                    launchTargetApp("phone")
+                spoken.contains("bluetooth") ->
+                    launchTargetApp("bluetooth")
+                spoken.contains("pausa") || spoken.contains("pausar") || spoken.contains("reproducir") || spoken.contains("play") ->
+                    sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                spoken.contains("siguiente") ->
+                    sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
+                spoken.contains("anterior") ->
+                    sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                else -> {
+                    // Si es una dirección o búsqueda libre (ej. "llévame al centro comercial..."), abrir en Google Maps
+                    val query = spoken.removePrefix("llévame a ").removePrefix("ir a ").removePrefix("buscar ").trim()
+                    openPackageOrUri("com.google.android.apps.maps", "geo:0,0?q=${Uri.encode(query)}")
+                }
+            }
         }
     }
 
