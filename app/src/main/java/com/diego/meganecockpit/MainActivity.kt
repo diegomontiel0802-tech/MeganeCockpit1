@@ -196,6 +196,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
         )
         for (pkg in knownRadioPackages) {
             packageManager.getLaunchIntentForPackage(pkg)?.let {
+                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 startActivity(it)
                 return true
             }
@@ -210,8 +211,12 @@ class MainActivity : AppCompatActivity(), LocationListener {
                     addCategory(Intent.CATEGORY_HOME)
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 })
-                "bluetooth" -> startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-                "phone" -> startActivity(Intent(Intent.ACTION_DIAL))
+                "bluetooth" -> startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                })
+                "phone" -> startActivity(Intent(Intent.ACTION_DIAL).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                })
                 "radio" -> if (!launchRadioApp()) Toast.makeText(this, "Radio no encontrada", Toast.LENGTH_SHORT).show()
                 "maps" -> openPackageOrUri("com.google.android.apps.maps", "geo:0,0?q=")
                 "youtube" -> openPackageOrUri("com.google.android.youtube", "https://www.youtube.com")
@@ -223,9 +228,41 @@ class MainActivity : AppCompatActivity(), LocationListener {
     }
 
     private fun openPackageOrUri(pkg: String, fallbackUrl: String) {
-        val launchIntent = packageManager.getLaunchIntentForPackage(pkg)
-        if (launchIntent != null) startActivity(launchIntent)
-        else startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)))
+        // 1. Intentar abrir por el paquete oficial
+        packageManager.getLaunchIntentForPackage(pkg)?.let {
+            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(it)
+            return
+        }
+
+        // 2. Buscar en todas las apps instaladas por nombre clave (ej. "spotify", "youtube", "maps", "whatsapp")
+        val keyword = when (pkg) {
+            "com.spotify.music" -> "spotify"
+            "com.google.android.youtube" -> "youtube"
+            "com.google.android.apps.maps" -> "maps"
+            "com.whatsapp" -> "whatsapp"
+            else -> ""
+        }
+        if (keyword.isNotEmpty()) {
+            val mainIntent = Intent(Intent.ACTION_MAIN, null).apply { addCategory(Intent.CATEGORY_LAUNCHER) }
+            val apps = packageManager.queryIntentActivities(mainIntent, 0)
+            for (info in apps) {
+                val label = info.loadLabel(packageManager).toString().lowercase(Locale.ROOT)
+                val appPkg = info.activityInfo.packageName.lowercase(Locale.ROOT)
+                if (label.contains(keyword) || appPkg.contains(keyword)) {
+                    packageManager.getLaunchIntentForPackage(info.activityInfo.packageName)?.let {
+                        it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(it)
+                        return
+                    }
+                }
+            }
+        }
+
+        // 3. Respaldo en navegador solo si realmente no está instalada
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        })
     }
 
     private fun startVoiceRecognition() {
@@ -318,7 +355,6 @@ class MainActivity : AppCompatActivity(), LocationListener {
                 spoken.contains("anterior") ->
                     sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
                 else -> {
-                    // Si es una dirección o búsqueda libre (ej. "llévame al centro comercial..."), abrir en Google Maps
                     val query = spoken.removePrefix("llévame a ").removePrefix("ir a ").removePrefix("buscar ").trim()
                     openPackageOrUri("com.google.android.apps.maps", "geo:0,0?q=${Uri.encode(query)}")
                 }
@@ -366,7 +402,12 @@ class MainActivity : AppCompatActivity(), LocationListener {
 
         @JavascriptInterface
         fun launchPackage(pkg: String) {
-            runOnUiThread { packageManager.getLaunchIntentForPackage(pkg)?.let { startActivity(it) } }
+            runOnUiThread {
+                packageManager.getLaunchIntentForPackage(pkg)?.let {
+                    it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(it)
+                }
+            }
         }
     }
 
