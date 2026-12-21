@@ -40,6 +40,7 @@ jobs:
               --card: rgba(20, 24, 34, 0.88);
               --border: rgba(255, 255, 255, 0.08);
               --red: #e62e2d;
+              --amber: #f59e0b;
               --blue: #1e6ffb;
               --green: #22c55e;
               --text: #f5f7fa;
@@ -51,17 +52,33 @@ jobs:
               background: radial-gradient(circle at 18% 20%, #151b2b 0%, #07090e 58%, #040508 100%);
               font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
               color: var(--text);
+              transition: opacity 0.25s ease;
             }
+            body.night-mode { opacity: 0.78; }
+
+            .boot-splash {
+              position: fixed; inset: 0; z-index: 999; background: #06070a;
+              display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+              transition: opacity 0.35s ease;
+            }
+            .boot-splash.fade-out { opacity: 0; pointer-events: none; }
+            .boot-title { font-size: 26px; font-weight: 800; letter-spacing: 6px; color: #f8fafc; }
+            .boot-sub { font-size: 11px; letter-spacing: 4px; color: var(--red); font-weight: 700; text-transform: uppercase; }
+
             .cockpit { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 12px 14px 10px; gap: 10px; }
             .cards { flex: 1; display: flex; gap: 10px; min-height: 0; }
             .card {
               background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 14px 16px;
               display: flex; flex-direction: column; justify-content: space-between; position: relative;
-              overflow: hidden; min-width: 0; transition: flex 0.25s ease, width 0.25s ease, padding 0.25s ease;
+              overflow: hidden; min-width: 0; transition: flex 0.25s ease, width 0.25s ease, padding 0.25s ease, border-color 0.25s ease;
             }
             .card-main { flex: 1.55; }
             .card-media { flex: 1.0; }
             .card-speed { flex: 0.92; }
+
+            .card-speed.speed-alert { border-color: var(--amber); box-shadow: inset 0 0 18px rgba(245, 158, 11, 0.22); }
+            .card-speed.speed-alert .speed-num { color: var(--amber); }
+
             .card.collapsed { flex: 0 0 64px !important; padding: 12px 8px; align-items: center; justify-content: space-between; }
             .card.collapsed .hide-when-collapsed { display: none !important; }
             .card.collapsed .card-header { flex-direction: column; gap: 8px; align-items: center; }
@@ -72,17 +89,18 @@ jobs:
             .card.collapsed .ctrl-btn { width: 38px; height: 38px; font-size: 13px; }
             .card.collapsed .quick-pills { grid-template-columns: 1fr; gap: 8px; }
             .card.collapsed .pill-btn { padding: 10px 6px; font-size: 0; gap: 0; }
+
             .card-header {
               display: flex; justify-content: space-between; align-items: center; font-size: 11px;
               text-transform: uppercase; letter-spacing: 1px; color: var(--muted); gap: 8px; z-index: 2;
             }
             .header-right { display: flex; align-items: center; gap: 6px; }
-            .collapse-btn {
+            .mini-btn {
               width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--border);
-              background: rgba(255, 255, 255, 0.06); color: var(--text); font-size: 15px; font-weight: 700;
+              background: rgba(255, 255, 255, 0.06); color: var(--text); font-size: 13px; font-weight: 700;
               line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
             }
-            .collapse-btn:active { background: rgba(255, 255, 255, 0.16); }
+            .mini-btn:active { background: rgba(255, 255, 255, 0.16); }
             .badge-red { color: #ff5555; font-weight: 700; cursor: pointer; }
             .badge-green { color: var(--green) !important; }
             .top-meta { display: flex; flex-direction: column; gap: 4px; z-index: 2; }
@@ -126,8 +144,9 @@ jobs:
             .ctrl-btn:active { transform: scale(0.92); }
             .ctrl-play { width: 52px; height: 52px; background: var(--red); border: none; box-shadow: 0 4px 16px rgba(230, 46, 45, 0.45); }
             .speed-block { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin-top: 2px; z-index: 2; }
-            .speed-num { font-size: 62px; font-weight: 800; line-height: 0.95; letter-spacing: -2px; }
+            .speed-num { font-size: 62px; font-weight: 800; line-height: 0.95; letter-spacing: -2px; transition: color 0.25s ease; }
             .speed-unit { font-size: 13px; color: var(--muted); font-weight: 600; }
+
             .road-stage {
               flex: 1; position: relative; border-radius: 14px; overflow: hidden; margin: 6px 0;
               background: linear-gradient(180deg, #0b1020 0%, #151b2c 40%, #1d222e 100%);
@@ -149,7 +168,10 @@ jobs:
             .road-car {
               position: relative; z-index: 3; max-width: 78%; max-height: 92px; margin-bottom: 6px;
               object-fit: contain; border-radius: 10px; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.65));
+              transition: filter 0.15s ease;
             }
+            .road-car.braking { filter: drop-shadow(0 6px 16px rgba(255, 30, 39, 0.95)); }
+
             .drive-state { position: relative; z-index: 3; text-align: center; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
             .telemetry-foot {
               display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);
@@ -184,6 +206,15 @@ jobs:
           </style>
           </head>
           <body>
+          <div class="boot-splash" id="bootSplash">
+            <svg width="86" height="106" viewBox="0 0 120 150" fill="none">
+              <polygon points="60,6 112,75 60,144 8,75" stroke="#e2e8f0" stroke-width="11"/>
+              <polygon points="60,28 94,75 60,122 26,75" stroke="#94a3b8" stroke-width="7"/>
+            </svg>
+            <div class="boot-title">RENAULT</div>
+            <div class="boot-sub">Mégane II · Cockpit</div>
+          </div>
+
           <div class="cockpit">
             <div class="cards">
               <div class="card card-main" id="cardMain">
@@ -191,7 +222,8 @@ jobs:
                   <span>GPS</span>
                   <div class="header-right">
                     <span class="hide-when-collapsed badge-red" id="gpsState">GPS OK</span>
-                    <button class="collapse-btn" onclick="toggleCard('cardMain', this)">−</button>
+                    <button class="mini-btn" id="nightBtn" onclick="toggleNightMode()">🌙</button>
+                    <button class="mini-btn" onclick="toggleCard('cardMain', this)">−</button>
                   </div>
                 </div>
                 <div class="top-meta hide-when-collapsed">
@@ -200,7 +232,7 @@ jobs:
                     <div class="date" id="date">---</div>
                   </div>
                   <div class="weather-gps">
-                    <span class="temp">Bogotá</span>
+                    <span class="temp" id="weatherTemp">Bogotá</span>
                     <span>•</span>
                     <span id="altLabel">2640 msnm</span>
                   </div>
@@ -228,7 +260,7 @@ jobs:
                   <span>Música</span>
                   <div class="header-right">
                     <span class="hide-when-collapsed badge-red" id="btBadge" onclick="AndroidCar && AndroidCar.openApp('bluetooth')">AUDIO / BT</span>
-                    <button class="collapse-btn" onclick="toggleCard('cardMedia', this)">−</button>
+                    <button class="mini-btn" onclick="toggleCard('cardMedia', this)">−</button>
                   </div>
                 </div>
                 <div class="disc-wrap hide-when-collapsed">
@@ -248,7 +280,7 @@ jobs:
                   <span>Mégane II HB</span>
                   <div class="header-right">
                     <span class="hide-when-collapsed badge-red">OK</span>
-                    <button class="collapse-btn" onclick="toggleCard('cardSpeed', this)">−</button>
+                    <button class="mini-btn" onclick="toggleCard('cardSpeed', this)">−</button>
                   </div>
                 </div>
                 <div class="speed-block">
@@ -257,7 +289,7 @@ jobs:
                 </div>
                 <div class="road-stage hide-when-collapsed">
                   <div class="road-plane"><div class="road-lines" id="roadLines"></div></div>
-                  <img class="road-car" src="car_bg.jpg" alt="Renault Mégane II Hatchback" onerror="this.src='car_bg.png';this.onerror=function(){this.style.display='none';};">
+                  <img class="road-car" id="roadCarImg" src="car_bg.jpg" alt="Renault Mégane II Hatchback" onerror="this.src='car_bg.png';this.onerror=function(){this.style.display='none';};">
                 </div>
                 <div class="drive-state hide-when-collapsed" id="driveState">Detenido</div>
                 <div class="telemetry-foot hide-when-collapsed">
@@ -311,6 +343,10 @@ jobs:
           </div>
 
           <script>
+            let lastKmh = 0;
+            let weatherLoaded = false;
+            let brakeTimer = null;
+
             function updateClock() {
               const now = new Date();
               const hours = now.getHours();
@@ -321,9 +357,34 @@ jobs:
               document.getElementById('date').textContent = now.toLocaleDateString('es-CO', {
                 weekday: 'long', day: 'numeric', month: 'long'
               });
+              if (!window.manualNightSet) {
+                const isNight = hours >= 18 || hours < 6;
+                document.body.classList.toggle('night-mode', isNight);
+                document.getElementById('nightBtn').textContent = isNight ? '☀️' : '🌙';
+              }
             }
             updateClock();
             setInterval(updateClock, 15000);
+
+            function toggleNightMode() {
+              window.manualNightSet = true;
+              const isNight = document.body.classList.toggle('night-mode');
+              document.getElementById('nightBtn').textContent = isNight ? '☀️' : '🌙';
+            }
+
+            function fetchWeather(lat, lon) {
+              if (weatherLoaded) return;
+              weatherLoaded = true;
+              fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`)
+                .then(r => r.json())
+                .then(d => {
+                  if (d && d.current_weather) {
+                    const temp = Math.round(d.current_weather.temperature);
+                    document.getElementById('weatherTemp').textContent = `${temp}°C · Bogotá`;
+                  }
+                }).catch(() => {});
+            }
+            fetchWeather(4.6097, -74.0817);
 
             function toggleCard(cardId, btn) {
               const card = document.getElementById(cardId);
@@ -349,6 +410,16 @@ jobs:
               document.getElementById('gpsState').textContent = 'GPS OK';
               document.getElementById('coordsLabel').textContent = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
 
+              document.getElementById('cardSpeed').classList.toggle('speed-alert', kmh > 50);
+
+              const carImg = document.getElementById('roadCarImg');
+              if (carImg && lastKmh - kmh >= 6) {
+                carImg.classList.add('braking');
+                clearTimeout(brakeTimer);
+                brakeTimer = setTimeout(() => carImg.classList.remove('braking'), 600);
+              }
+              lastKmh = kmh;
+
               const roadLines = document.getElementById('roadLines');
               const driveState = document.getElementById('driveState');
               if (roadLines) {
@@ -368,8 +439,7 @@ jobs:
               const badge = document.getElementById('btBadge');
               if (!badge) return;
               badge.textContent = label;
-              if (connected) { badge.classList.add('badge-green'); }
-              else { badge.classList.remove('badge-green'); }
+              badge.classList.toggle('badge-green', !!connected);
             };
 
             window.onVoiceState = function(state, message) {
@@ -412,6 +482,14 @@ jobs:
             function closeAppsModal() {
               document.getElementById('appsModal').classList.remove('open');
             }
+
+            setTimeout(() => {
+              const s = document.getElementById('bootSplash');
+              if (s) {
+                s.classList.add('fade-out');
+                setTimeout(() => s.remove(), 380);
+              }
+            }, 1200);
           </script>
           </body>
           </html>
