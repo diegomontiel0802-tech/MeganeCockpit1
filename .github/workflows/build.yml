@@ -24,7 +24,7 @@ jobs:
           elif [ -f "app/src/main/assets/car_bg.png" ]; then
             convert app/src/main/assets/car_bg.png -resize 640x360\> -fuzz 10% -transparent black -trim +repage app/src/main/assets/car_bg.png
           fi
-      - name: Generate ultra-light index.html with Live Dark Map & Brutal Speedometer
+      - name: Generate ultra-light index.html with Live Dark OSM Map & Radio FM Mode
         run: |
           mkdir -p app/src/main/assets
           cat << 'EOF' > app/src/main/assets/index.html
@@ -122,7 +122,12 @@ jobs:
               flex: 1; position: relative; border-radius: 14px; overflow: hidden; margin: 8px 0;
               border: 1px solid rgba(255, 255, 255, 0.12); background: #0e131f; min-height: 96px;
             }
-            #liveMap { width: 100%; height: 100%; background: #0e131f; }
+            #liveMap {
+              width: 100%; height: 100%; background: #0e131f;
+            }
+            .leaflet-tile-pane {
+              filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) grayscale(20%);
+            }
             .leaflet-control-attribution { display: none !important; }
             .map-overlay-pill {
               position: absolute; bottom: 6px; left: 8px; z-index: 400;
@@ -146,6 +151,13 @@ jobs:
               border: 2px solid rgba(255, 255, 255, 0.12); display: flex; align-items: center; justify-content: center;
               box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
             }
+            @keyframes spinVinyl {
+              from { transform: rotate(0deg); }
+              to { transform: rotate(360deg); }
+            }
+            .vinyl.playing {
+              animation: spinVinyl 4s linear infinite;
+            }
             .vinyl-dot { width: 16px; height: 16px; border-radius: 50%; background: #f5f7fa; }
             .media-title { font-size: 15px; font-weight: 700; text-align: center; }
             .media-sub { font-size: 12px; color: var(--muted); margin-top: -8px; }
@@ -161,7 +173,6 @@ jobs:
             .speed-num { font-size: 62px; font-weight: 800; line-height: 0.95; letter-spacing: -2px; transition: color 0.25s ease; }
             .speed-unit { font-size: 13px; color: var(--muted); font-weight: 600; }
 
-            /* Escenario Carretera 3D Brutal */
             .road-stage {
               flex: 1; position: relative; border-radius: 16px; overflow: hidden; margin: 6px 0;
               background: linear-gradient(180deg, #070a12 0%, #0e1424 44%, #181c26 45%, #0c0f16 100%);
@@ -297,9 +308,9 @@ jobs:
                   </div>
                 </div>
                 <div class="disc-wrap hide-when-collapsed">
-                  <div class="vinyl"><div class="vinyl-dot"></div></div>
-                  <div class="media-title">Control Multimedia</div>
-                  <div class="media-sub">Spotify · Radio · Bluetooth</div>
+                  <div class="vinyl" id="vinylDisc"><div class="vinyl-dot"></div></div>
+                  <div class="media-title" id="mediaTitle">Control Multimedia</div>
+                  <div class="media-sub" id="mediaSub">Spotify · Radio · Bluetooth</div>
                 </div>
                 <div class="media-controls">
                   <button class="ctrl-btn" onclick="AndroidCar && AndroidCar.mediaControl('prev')">&#9664;&#9664;</button>
@@ -337,7 +348,7 @@ jobs:
 
             <div class="dock-wrap" id="dockWrap">
               <div class="dock">
-                <button class="dock-btn" onclick="AndroidCar && AndroidCar.openApp('radio')">
+                <button class="dock-btn" onclick="activateRadioMode()">
                   <svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><circle cx="9" cy="14" r="2"/><line x1="14" y1="12" x2="18" y2="12"/><line x1="14" y1="16" x2="18" y2="16"/><line x1="6" y1="8" x2="16" y2="4"/></svg>
                   Radio
                 </button>
@@ -388,6 +399,9 @@ jobs:
 
             function initMap() {
               if (typeof L === 'undefined') return;
+              const el = document.getElementById('liveMap');
+              if (!el || map) return;
+
               map = L.map('liveMap', {
                 zoomControl: false,
                 attributionControl: false,
@@ -396,9 +410,8 @@ jobs:
                 doubleClickZoom: false
               }).setView([4.6097, -74.0817], 15);
 
-              L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-                maxZoom: 18,
-                subdomains: 'abcd'
+              L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 18
               }).addTo(map);
 
               carMarker = L.circleMarker([4.6097, -74.0817], {
@@ -409,8 +422,23 @@ jobs:
                 opacity: 1,
                 fillOpacity: 1
               }).addTo(map);
+
+              setTimeout(() => map.invalidateSize(true), 600);
+              setTimeout(() => map.invalidateSize(true), 1800);
             }
             initMap();
+
+            function activateRadioMode() {
+              const title = document.getElementById('mediaTitle');
+              const sub = document.getElementById('mediaSub');
+              const disc = document.getElementById('vinylDisc');
+              if (title) title.textContent = 'Radio FM Activa';
+              if (sub) sub.textContent = 'Sintonizador del vehículo';
+              if (disc) disc.classList.add('playing');
+              if (window.AndroidCar && AndroidCar.openApp) {
+                AndroidCar.openApp('radio');
+              }
+            }
 
             function updateClock() {
               const now = new Date();
@@ -456,7 +484,7 @@ jobs:
               if (!card) return;
               const isCollapsed = card.classList.toggle('collapsed');
               btn.textContent = isCollapsed ? '+' : '−';
-              if (map) setTimeout(() => map.invalidateSize(), 260);
+              if (map) setTimeout(() => map.invalidateSize(true), 260);
             }
 
             function toggleDock() {
@@ -464,7 +492,7 @@ jobs:
               const btn = document.getElementById('dockToggle');
               const hidden = wrap.classList.toggle('dock-hidden');
               btn.textContent = hidden ? '▴ MOSTRAR BARRA DE APPS' : '▾';
-              if (map) setTimeout(() => map.invalidateSize(), 260);
+              if (map) setTimeout(() => map.invalidateSize(true), 260);
             }
 
             function applySpeedEffects(kmh) {
@@ -584,7 +612,7 @@ jobs:
               const s = document.getElementById('bootSplash');
               if (s) {
                 s.classList.add('fade-out');
-                setTimeout(() => { s.remove(); if (map) map.invalidateSize(); }, 380);
+                setTimeout(() => { s.remove(); if (map) map.invalidateSize(true); }, 380);
               }
             }, 1200);
           </script>
