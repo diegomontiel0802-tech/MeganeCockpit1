@@ -15,16 +15,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.5'
-      - name: Clean BOM, remove black bg and compress car image for ultra-low RAM
+      - name: Clean BOM, trim car image and prepare assets
         run: |
           find . -type f \( -name "*.gradle" -o -name "*.kt" -o -name "*.xml" -o -name "*.properties" \) -exec sed -i '1s/^\xEF\xBB\xBF//' {} +
           sudo apt-get update && sudo apt-get install -y imagemagick
-          if [ -f "app/src/main/assets/car_bg.jpg" ]; then
-            convert app/src/main/assets/car_bg.jpg -resize 640x360\> -fuzz 10% -transparent black -trim +repage app/src/main/assets/car_bg.png
-          elif [ -f "app/src/main/assets/car_bg.png" ]; then
-            convert app/src/main/assets/car_bg.png -resize 640x360\> -fuzz 10% -transparent black -trim +repage app/src/main/assets/car_bg.png
+          if [ -f "app/src/main/assets/car_bg.png" ]; then
+            convert app/src/main/assets/car_bg.png -resize 420x320\> -fuzz 10% -transparent white -trim +repage app/src/main/assets/car_bg.png
+          elif [ -f "app/src/main/assets/car_bg.jpg" ]; then
+            convert app/src/main/assets/car_bg.jpg -resize 420x320\> -fuzz 10% -transparent white -trim +repage app/src/main/assets/car_bg.png
           fi
-      - name: Generate ultra-light index.html with Split Screen, Live Dark OSM Map & Radio FM Mode
+      - name: Generate index.html with Green 3D Road & Split Screen
         run: |
           mkdir -p app/src/main/assets
           cat << 'EOF' > app/src/main/assets/index.html
@@ -180,52 +180,60 @@ jobs:
             .speed-num { font-size: 62px; font-weight: 800; line-height: 0.95; letter-spacing: -2px; transition: color 0.25s ease; }
             .speed-unit { font-size: 13px; color: var(--muted); font-weight: 600; }
 
+            /* Escenario Carretera 3D con césped verde y líneas blancas */
             .road-stage {
               flex: 1; position: relative; border-radius: 16px; overflow: hidden; margin: 6px 0;
-              background: linear-gradient(180deg, #070a12 0%, #0e1424 44%, #181c26 45%, #0c0f16 100%);
-              border: 1px solid rgba(255, 255, 255, 0.1); perspective: 160px;
+              background: linear-gradient(180deg, #1b2230 0%, #242b38 34%, #1f3d1e 35%, #2f6b27 52%, #1b3b18 100%);
+              border: 1px solid rgba(255, 255, 255, 0.1);
+              perspective: 180px;
               display: flex; align-items: flex-end; justify-content: center;
             }
             .horizon-glow {
-              position: absolute; top: 38%; left: 0; right: 0; height: 14px;
-              background: radial-gradient(ellipse at center, rgba(230, 46, 45, 0.35) 0%, transparent 72%);
+              position: absolute; top: 31%; left: 0; right: 0; height: 18px;
+              background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 100%);
               pointer-events: none; z-index: 1;
             }
             .road-plane {
-              position: absolute; bottom: -2px; left: -35%; width: 170%; height: 60%;
-              background: linear-gradient(180deg, #161b26 0%, #11141c 100%);
-              transform: rotateX(60deg); transform-origin: bottom center; overflow: hidden;
-              border-left: 4px solid rgba(230, 46, 45, 0.6); border-right: 4px solid rgba(230, 46, 45, 0.6);
+              position: absolute; bottom: -4px; left: -12%; width: 124%; height: 67%;
+              background: linear-gradient(180deg, #323741 0%, #252a33 55%, #1d2129 100%);
+              transform: rotateX(56deg); transform-origin: bottom center; overflow: hidden;
+              border-left: 6px solid rgba(255, 255, 255, 0.88);
+              border-right: 6px solid rgba(255, 255, 255, 0.88);
+              box-shadow: 0 0 0 18px rgba(45, 102, 37, 0.85);
               z-index: 2;
             }
             .road-lines {
               position: absolute; inset: -100% 0 0 0;
-              background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.92) 0 40%, transparent 40% 100%);
-              background-size: 5px 46px; background-position: center 0; background-repeat: repeat-y;
-              animation: roadMove 0.9s linear infinite; animation-play-state: paused;
+              background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.95) 0 42%, transparent 42% 100%);
+              background-size: 7px 54px; background-position: center 0; background-repeat: repeat-y;
+              animation: roadMove 0.75s linear infinite; animation-play-state: paused;
             }
-            @keyframes roadMove { from { transform: translateY(0); } to { transform: translateY(46px); } }
+            @keyframes roadMove { from { transform: translateY(0); } to { transform: translateY(54px); } }
             @keyframes carBounce {
               0%, 100% { transform: translateY(0); }
               50% { transform: translateY(-1.5px); }
             }
             .brake-glow {
-              position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
-              width: 68%; height: 22px; border-radius: 50%;
+              position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+              width: 56%; height: 18px; border-radius: 50%;
               background: radial-gradient(ellipse at center, rgba(255, 24, 34, 0.85) 0%, transparent 72%);
               opacity: 0; transition: opacity 0.15s ease; z-index: 3; pointer-events: none;
             }
             .brake-glow.on { opacity: 1; }
             .road-car {
-              position: relative; z-index: 4; max-width: 82%; max-height: 98px; margin-bottom: 10px;
-              object-fit: contain; mix-blend-mode: lighten;
-              filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.85));
+              position: relative; z-index: 4; max-width: 58%; max-height: 86px; margin-bottom: 22px;
+              object-fit: contain;
+              filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.75));
               transition: filter 0.15s ease;
             }
             .road-car.driving { animation: carBounce 0.35s ease-in-out infinite; }
             .road-car.braking { filter: drop-shadow(0 8px 18px rgba(255, 24, 34, 0.95)); }
 
-            .drive-state { position: relative; z-index: 3; text-align: center; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+            .drive-state {
+              position: absolute; bottom: 5px; left: 0; right: 0; z-index: 5;
+              text-align: center; font-size: 11px; font-weight: 600; color: #e2e8f0;
+              text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+            }
             .telemetry-foot {
               display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);
               border-top: 1px solid var(--border); padding-top: 8px; z-index: 2;
@@ -367,8 +375,8 @@ jobs:
                   <div class="road-plane"><div class="road-lines" id="roadLines"></div></div>
                   <div class="brake-glow" id="brakeGlow"></div>
                   <img class="road-car" id="roadCarImg" src="car_bg.png" alt="Renault Mégane II Hatchback" onerror="this.src='car_bg.jpg';this.onerror=function(){this.style.display='none';};">
+                  <div class="drive-state" id="driveState">Detenido</div>
                 </div>
-                <div class="drive-state hide-when-collapsed" id="driveState">Detenido</div>
                 <div class="telemetry-foot hide-when-collapsed">
                   <span>Rumbo <strong id="bearingVal">--°</strong></span>
                   <span>Alt <strong id="altVal">2640m</strong></span>
