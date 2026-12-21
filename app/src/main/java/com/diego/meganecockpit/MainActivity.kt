@@ -46,6 +46,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
     private var isListening = false
     private var cachedAppsJson: String? = null
     private var lastGpsUiUpdate = 0L
+    private var splitLaunchedOnce = false
 
     companion object {
         private const val PERMISSION_REQUEST_CODE = 1001
@@ -74,10 +75,11 @@ class MainActivity : AppCompatActivity(), LocationListener {
             setBackgroundColor(0xFF07090E.toInt())
             settings.apply {
                 javaScriptEnabled = true
-                domStorageEnabled = false
+                domStorageEnabled = true
                 databaseEnabled = false
                 allowFileAccess = true
-                cacheMode = WebSettings.LOAD_NO_CACHE
+                cacheMode = WebSettings.LOAD_DEFAULT
+                mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                 setSupportZoom(false)
                 builtInZoomControls = false
                 displayZoomControls = false
@@ -94,6 +96,29 @@ class MainActivity : AppCompatActivity(), LocationListener {
         checkAndRequestPermissions()
         initInternalSpeechRecognizer()
         autoConnectBluetoothOnStartup()
+
+        // Intenta abrir Google Maps automáticamente en pantalla dividida (Split Screen)
+        webView.postDelayed({
+            if (!splitLaunchedOnce) {
+                splitLaunchedOnce = true
+                launchMapsSplitScreenAuto()
+            }
+        }, 1800L)
+    }
+
+    private fun launchMapsSplitScreenAuto() {
+        try {
+            val mapsIntent = packageManager.getLaunchIntentForPackage("com.google.android.apps.maps")
+            if (mapsIntent != null) {
+                mapsIntent.addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or
+                        Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+                )
+                startActivity(mapsIntent)
+            }
+        } catch (_: Exception) {
+        }
     }
 
     private fun registerBtReceiver() {
@@ -237,7 +262,15 @@ class MainActivity : AppCompatActivity(), LocationListener {
     private fun startLocationUpdates() {
         try {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1200L, 3f, this)
+                val lastGps = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                val lastNet = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                val bestLast = lastGps ?: lastNet
+                if (bestLast != null) {
+                    onLocationChanged(bestLast)
+                }
+
+                locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1200L, 0f, this)
+                locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 3000L, 0f, this)
             }
         } catch (_: Exception) {
         }
@@ -259,6 +292,30 @@ class MainActivity : AppCompatActivity(), LocationListener {
                 "if(window.updateTelemetry)window.updateTelemetry($filteredKmh,$alt,$bearing,$lat,$lon);",
                 null
             )
+        }
+    }
+
+    private fun navigateToDestination(query: String) {
+        val clean = query.trim()
+        if (clean.isEmpty()) {
+            launchTargetApp("maps")
+            return
+        }
+        try {
+            val navIntent = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=${Uri.encode(clean)}")).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                setPackage("com.google.android.apps.maps")
+            }
+            startActivity(navIntent)
+        } catch (_: Exception) {
+            try {
+                val geoIntent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=${Uri.encode(clean)}")).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(geoIntent)
+            } catch (_: Exception) {
+                launchTargetApp("maps")
+            }
         }
     }
 
@@ -387,16 +444,14 @@ class MainActivity : AppCompatActivity(), LocationListener {
             spoken.contains("pausa") || spoken.contains("pausar") || spoken.contains("reproducir") || spoken.contains("play") ->
                 sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
             else -> {
-                val query = spoken.removePrefix("llévame a ").removePrefix("ir a ").removePrefix("buscar ").trim()
-                val uriIntent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=${Uri.encode(query)}")).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    setPackage("com.google.android.apps.maps")
-                }
-                try {
-                    startActivity(uriIntent)
-                } catch (_: Exception) {
-                    launchTargetApp("maps")
-                }
+                val query = spoken
+                    .removePrefix("llévame a ")
+                    .removePrefix("llevame a ")
+                    .removePrefix("ir a ")
+                    .removePrefix("ruta a ")
+                    .removePrefix("buscar ")
+                    .trim()
+                navigateToDestination(query)
             }
         }
     }
@@ -577,6 +632,11 @@ class MainActivity : AppCompatActivity(), LocationListener {
         @JavascriptInterface
         fun openApp(appKey: String) {
             runOnUiThread { launchTargetApp(appKey) }
+        }
+
+        @JavascriptInterface
+        fun navigateTo(destination: String) {
+            runOnUiThread { navigateToDestination(destination) }
         }
 
         @JavascriptInterface
