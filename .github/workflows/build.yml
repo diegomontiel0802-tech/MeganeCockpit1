@@ -15,16 +15,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.5'
-      - name: Clean BOM and compress background for ultra-low RAM
+      - name: Clean BOM, remove black bg and compress car image for ultra-low RAM
         run: |
           find . -type f \( -name "*.gradle" -o -name "*.kt" -o -name "*.xml" -o -name "*.properties" \) -exec sed -i '1s/^\xEF\xBB\xBF//' {} +
           sudo apt-get update && sudo apt-get install -y imagemagick
-          for img in app/src/main/assets/car_bg.png app/src/main/assets/car_bg.jpg; do
-            if [ -f "$img" ]; then
-              convert "$img" -resize 854x480\> -strip -quality 76 "$img"
-            fi
-          done
-      - name: Generate ultra-light index.html
+          if [ -f "app/src/main/assets/car_bg.jpg" ]; then
+            convert app/src/main/assets/car_bg.jpg -resize 640x360\> -fuzz 10% -transparent black -trim +repage app/src/main/assets/car_bg.png
+          elif [ -f "app/src/main/assets/car_bg.png" ]; then
+            convert app/src/main/assets/car_bg.png -resize 640x360\> -fuzz 10% -transparent black -trim +repage app/src/main/assets/car_bg.png
+          fi
+      - name: Generate ultra-light index.html with Live Dark Map & Brutal Speedometer
         run: |
           mkdir -p app/src/main/assets
           cat << 'EOF' > app/src/main/assets/index.html
@@ -34,6 +34,8 @@ jobs:
           <meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
           <title>MeganeCockpit</title>
+          <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+          <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
           <style>
             :root {
               --bg: #07090e;
@@ -74,9 +76,9 @@ jobs:
             }
             .card-main { flex: 1.55; }
             .card-media { flex: 1.0; }
-            .card-speed { flex: 0.92; }
+            .card-speed { flex: 0.95; }
 
-            .card-speed.speed-alert { border-color: var(--amber); box-shadow: inset 0 0 18px rgba(245, 158, 11, 0.22); }
+            .card-speed.speed-alert { border-color: var(--amber); box-shadow: inset 0 0 20px rgba(245, 158, 11, 0.24); }
             .card-speed.speed-alert .speed-num { color: var(--amber); }
 
             .card.collapsed { flex: 0 0 64px !important; padding: 12px 8px; align-items: center; justify-content: space-between; }
@@ -101,24 +103,36 @@ jobs:
               line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
             }
             .mini-btn:active { background: rgba(255, 255, 255, 0.16); }
+            .test-btn {
+              padding: 3px 7px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.14);
+              background: rgba(255, 255, 255, 0.06); color: var(--muted); font-size: 9px; font-weight: 700;
+              letter-spacing: 0.6px; cursor: pointer;
+            }
+            .test-btn:active { background: var(--red); color: #fff; border-color: var(--red); }
             .badge-red { color: #ff5555; font-weight: 700; cursor: pointer; }
             .badge-green { color: var(--green) !important; }
-            .top-meta { display: flex; flex-direction: column; gap: 4px; z-index: 2; }
-            .clock-row { display: flex; align-items: baseline; gap: 10px; }
-            .clock { font-size: 38px; font-weight: 700; letter-spacing: -0.5px; line-height: 1; }
-            .date { font-size: 13px; color: #ff4d4d; font-weight: 600; text-transform: capitalize; }
-            .weather-gps { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); margin-top: 2px; }
-            .temp { color: var(--text); font-weight: 600; font-size: 15px; }
-            .map-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; margin: 6px 0; }
-            .nav-arrow {
-              width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, 0.06);
-              border: 1px solid rgba(255, 255, 255, 0.14); display: flex; align-items: center; justify-content: center;
-              box-shadow: 0 0 24px rgba(230, 46, 45, 0.25);
+            .top-meta { display: flex; flex-direction: column; gap: 2px; z-index: 2; }
+            .clock-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+            .clock { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; line-height: 1; white-space: nowrap; }
+            .date { font-size: 12px; color: #ff4d4d; font-weight: 600; text-transform: capitalize; text-align: right; white-space: nowrap; }
+            .weather-gps { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 2px; }
+            .temp { color: var(--text); font-weight: 600; font-size: 13px; }
+
+            .map-container {
+              flex: 1; position: relative; border-radius: 14px; overflow: hidden; margin: 8px 0;
+              border: 1px solid rgba(255, 255, 255, 0.12); background: #0e131f; min-height: 96px;
             }
-            .coords-text { font-size: 11px; color: var(--muted); margin-top: 8px; letter-spacing: 0.4px; text-align: center; }
+            #liveMap { width: 100%; height: 100%; background: #0e131f; }
+            .leaflet-control-attribution { display: none !important; }
+            .map-overlay-pill {
+              position: absolute; bottom: 6px; left: 8px; z-index: 400;
+              background: rgba(10, 14, 22, 0.82); border: 1px solid rgba(255, 255, 255, 0.14);
+              padding: 3px 8px; border-radius: 8px; font-size: 10px; color: #e2e8f0; pointer-events: none;
+            }
+
             .quick-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; z-index: 2; }
             .pill-btn {
-              border: none; border-radius: 14px; padding: 13px 14px; color: #fff; font-size: 14px; font-weight: 700;
+              border: none; border-radius: 14px; padding: 12px 14px; color: #fff; font-size: 14px; font-weight: 700;
               display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
               transition: transform 0.1s ease, opacity 0.15s ease;
             }
@@ -147,30 +161,51 @@ jobs:
             .speed-num { font-size: 62px; font-weight: 800; line-height: 0.95; letter-spacing: -2px; transition: color 0.25s ease; }
             .speed-unit { font-size: 13px; color: var(--muted); font-weight: 600; }
 
+            /* Escenario Carretera 3D Brutal */
             .road-stage {
-              flex: 1; position: relative; border-radius: 14px; overflow: hidden; margin: 6px 0;
-              background: linear-gradient(180deg, #0b1020 0%, #151b2c 40%, #1d222e 100%);
-              border: 1px solid rgba(255, 255, 255, 0.08); perspective: 180px;
+              flex: 1; position: relative; border-radius: 16px; overflow: hidden; margin: 6px 0;
+              background: linear-gradient(180deg, #070a12 0%, #0e1424 44%, #181c26 45%, #0c0f16 100%);
+              border: 1px solid rgba(255, 255, 255, 0.1); perspective: 160px;
               display: flex; align-items: flex-end; justify-content: center;
             }
+            .horizon-glow {
+              position: absolute; top: 38%; left: 0; right: 0; height: 14px;
+              background: radial-gradient(ellipse at center, rgba(230, 46, 45, 0.35) 0%, transparent 72%);
+              pointer-events: none; z-index: 1;
+            }
             .road-plane {
-              position: absolute; bottom: 0; left: -25%; width: 150%; height: 78%; background: #1a1f29;
-              transform: rotateX(56deg); transform-origin: bottom center; overflow: hidden;
-              border-left: 3px solid rgba(255, 255, 255, 0.35); border-right: 3px solid rgba(255, 255, 255, 0.35);
+              position: absolute; bottom: -2px; left: -35%; width: 170%; height: 60%;
+              background: linear-gradient(180deg, #161b26 0%, #11141c 100%);
+              transform: rotateX(60deg); transform-origin: bottom center; overflow: hidden;
+              border-left: 4px solid rgba(230, 46, 45, 0.6); border-right: 4px solid rgba(230, 46, 45, 0.6);
+              z-index: 2;
             }
             .road-lines {
               position: absolute; inset: -100% 0 0 0;
-              background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.85) 0 42%, transparent 42% 100%);
-              background-size: 4px 44px; background-position: center 0; background-repeat: repeat-y;
-              animation: roadMove 0.8s linear infinite; animation-play-state: paused;
+              background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.92) 0 40%, transparent 40% 100%);
+              background-size: 5px 46px; background-position: center 0; background-repeat: repeat-y;
+              animation: roadMove 0.9s linear infinite; animation-play-state: paused;
             }
-            @keyframes roadMove { from { transform: translateY(0); } to { transform: translateY(44px); } }
+            @keyframes roadMove { from { transform: translateY(0); } to { transform: translateY(46px); } }
+            @keyframes carBounce {
+              0%, 100% { transform: translateY(0); }
+              50% { transform: translateY(-1.5px); }
+            }
+            .brake-glow {
+              position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+              width: 68%; height: 22px; border-radius: 50%;
+              background: radial-gradient(ellipse at center, rgba(255, 24, 34, 0.85) 0%, transparent 72%);
+              opacity: 0; transition: opacity 0.15s ease; z-index: 3; pointer-events: none;
+            }
+            .brake-glow.on { opacity: 1; }
             .road-car {
-              position: relative; z-index: 3; max-width: 78%; max-height: 92px; margin-bottom: 6px;
-              object-fit: contain; border-radius: 10px; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.65));
+              position: relative; z-index: 4; max-width: 82%; max-height: 98px; margin-bottom: 10px;
+              object-fit: contain; mix-blend-mode: lighten;
+              filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.85));
               transition: filter 0.15s ease;
             }
-            .road-car.braking { filter: drop-shadow(0 6px 16px rgba(255, 30, 39, 0.95)); }
+            .road-car.driving { animation: carBounce 0.35s ease-in-out infinite; }
+            .road-car.braking { filter: drop-shadow(0 8px 18px rgba(255, 24, 34, 0.95)); }
 
             .drive-state { position: relative; z-index: 3; text-align: center; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
             .telemetry-foot {
@@ -237,11 +272,9 @@ jobs:
                     <span id="altLabel">2640 msnm</span>
                   </div>
                 </div>
-                <div class="map-center hide-when-collapsed">
-                  <div class="nav-arrow">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff4d4d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 19 21 12 17 5 21 12 2"></polygon></svg>
-                  </div>
-                  <div class="coords-text" id="coordsLabel">Renault Mégane II · Listo para rodar</div>
+                <div class="map-container hide-when-collapsed" onclick="AndroidCar && AndroidCar.openApp('maps')">
+                  <div id="liveMap"></div>
+                  <div class="map-overlay-pill" id="coordsLabel">4.6097, -74.0817</div>
                 </div>
                 <div class="quick-pills">
                   <button class="pill-btn pill-voice" onclick="AndroidCar && AndroidCar.startVoice()">
@@ -279,6 +312,7 @@ jobs:
                 <div class="card-header">
                   <span>Mégane II HB</span>
                   <div class="header-right">
+                    <button class="test-btn hide-when-collapsed" onclick="runSpeedDemo()">TEST</button>
                     <span class="hide-when-collapsed badge-red">OK</span>
                     <button class="mini-btn" onclick="toggleCard('cardSpeed', this)">−</button>
                   </div>
@@ -288,8 +322,10 @@ jobs:
                   <span class="speed-unit">km/h</span>
                 </div>
                 <div class="road-stage hide-when-collapsed">
+                  <div class="horizon-glow"></div>
                   <div class="road-plane"><div class="road-lines" id="roadLines"></div></div>
-                  <img class="road-car" id="roadCarImg" src="car_bg.jpg" alt="Renault Mégane II Hatchback" onerror="this.src='car_bg.png';this.onerror=function(){this.style.display='none';};">
+                  <div class="brake-glow" id="brakeGlow"></div>
+                  <img class="road-car" id="roadCarImg" src="car_bg.png" alt="Renault Mégane II Hatchback" onerror="this.src='car_bg.jpg';this.onerror=function(){this.style.display='none';};">
                 </div>
                 <div class="drive-state hide-when-collapsed" id="driveState">Detenido</div>
                 <div class="telemetry-foot hide-when-collapsed">
@@ -346,6 +382,35 @@ jobs:
             let lastKmh = 0;
             let weatherLoaded = false;
             let brakeTimer = null;
+            let demoRunning = false;
+            let map = null;
+            let carMarker = null;
+
+            function initMap() {
+              if (typeof L === 'undefined') return;
+              map = L.map('liveMap', {
+                zoomControl: false,
+                attributionControl: false,
+                dragging: false,
+                scrollWheelZoom: false,
+                doubleClickZoom: false
+              }).setView([4.6097, -74.0817], 15);
+
+              L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                maxZoom: 18,
+                subdomains: 'abcd'
+              }).addTo(map);
+
+              carMarker = L.circleMarker([4.6097, -74.0817], {
+                radius: 7,
+                fillColor: '#e62e2d',
+                color: '#ffffff',
+                weight: 2,
+                opacity: 1,
+                fillOpacity: 1
+              }).addTo(map);
+            }
+            initMap();
 
             function updateClock() {
               const now = new Date();
@@ -355,7 +420,7 @@ jobs:
               const h12 = hours % 12 || 12;
               document.getElementById('clock').textContent = `${h12}:${mins} ${ampm}`;
               document.getElementById('date').textContent = now.toLocaleDateString('es-CO', {
-                weekday: 'long', day: 'numeric', month: 'long'
+                weekday: 'short', day: 'numeric', month: 'short'
               });
               if (!window.manualNightSet) {
                 const isNight = hours >= 18 || hours < 6;
@@ -391,6 +456,7 @@ jobs:
               if (!card) return;
               const isCollapsed = card.classList.toggle('collapsed');
               btn.textContent = isCollapsed ? '+' : '−';
+              if (map) setTimeout(() => map.invalidateSize(), 260);
             }
 
             function toggleDock() {
@@ -398,10 +464,57 @@ jobs:
               const btn = document.getElementById('dockToggle');
               const hidden = wrap.classList.toggle('dock-hidden');
               btn.textContent = hidden ? '▴ MOSTRAR BARRA DE APPS' : '▾';
+              if (map) setTimeout(() => map.invalidateSize(), 260);
+            }
+
+            function applySpeedEffects(kmh) {
+              document.getElementById('speedVal').textContent = kmh;
+              document.getElementById('cardSpeed').classList.toggle('speed-alert', kmh > 50);
+
+              const carImg = document.getElementById('roadCarImg');
+              const brakeGlow = document.getElementById('brakeGlow');
+              const roadLines = document.getElementById('roadLines');
+              const driveState = document.getElementById('driveState');
+
+              if (lastKmh - kmh >= 6) {
+                if (carImg) carImg.classList.add('braking');
+                if (brakeGlow) brakeGlow.classList.add('on');
+                clearTimeout(brakeTimer);
+                brakeTimer = setTimeout(() => {
+                  if (carImg) carImg.classList.remove('braking');
+                  if (brakeGlow) brakeGlow.classList.remove('on');
+                }, 650);
+              }
+              lastKmh = kmh;
+
+              if (roadLines) {
+                if (kmh >= 3) {
+                  const dur = Math.max(0.16, 1.3 - (kmh / 90));
+                  roadLines.style.animationDuration = dur.toFixed(2) + 's';
+                  roadLines.style.animationPlayState = 'running';
+                  if (carImg) carImg.classList.add('driving');
+                  if (driveState) driveState.textContent = kmh > 50 ? 'Alerta velocidad (>50)' : 'En movimiento';
+                } else {
+                  roadLines.style.animationPlayState = 'paused';
+                  if (carImg) carImg.classList.remove('driving');
+                  if (driveState) driveState.textContent = 'Detenido';
+                }
+              }
+            }
+
+            function runSpeedDemo() {
+              if (demoRunning) return;
+              demoRunning = true;
+              const steps = [15, 32, 48, 64, 78, 60, 38, 18, 0];
+              steps.forEach((spd, i) => {
+                setTimeout(() => {
+                  applySpeedEffects(spd);
+                  if (i === steps.length - 1) demoRunning = false;
+                }, i * 420);
+              });
             }
 
             window.updateTelemetry = function(kmh, alt, bearing, lat, lon) {
-              document.getElementById('speedVal').textContent = kmh;
               document.getElementById('altVal').textContent = alt + 'm';
               document.getElementById('altLabel').textContent = alt + ' msnm';
               if (bearing >= 0) {
@@ -410,29 +523,13 @@ jobs:
               document.getElementById('gpsState').textContent = 'GPS OK';
               document.getElementById('coordsLabel').textContent = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
 
-              document.getElementById('cardSpeed').classList.toggle('speed-alert', kmh > 50);
-
-              const carImg = document.getElementById('roadCarImg');
-              if (carImg && lastKmh - kmh >= 6) {
-                carImg.classList.add('braking');
-                clearTimeout(brakeTimer);
-                brakeTimer = setTimeout(() => carImg.classList.remove('braking'), 600);
+              if (map && carMarker) {
+                const pos = [lat, lon];
+                carMarker.setLatLng(pos);
+                map.setView(pos, 15, { animate: false });
               }
-              lastKmh = kmh;
 
-              const roadLines = document.getElementById('roadLines');
-              const driveState = document.getElementById('driveState');
-              if (roadLines) {
-                if (kmh >= 3) {
-                  const dur = Math.max(0.18, 1.4 - (kmh / 100));
-                  roadLines.style.animationDuration = dur.toFixed(2) + 's';
-                  roadLines.style.animationPlayState = 'running';
-                  if (driveState) driveState.textContent = 'En movimiento';
-                } else {
-                  roadLines.style.animationPlayState = 'paused';
-                  if (driveState) driveState.textContent = 'Detenido';
-                }
-              }
+              if (!demoRunning) applySpeedEffects(kmh);
             };
 
             window.updateBtStatus = function(connected, label) {
@@ -487,7 +584,7 @@ jobs:
               const s = document.getElementById('bootSplash');
               if (s) {
                 s.classList.add('fade-out');
-                setTimeout(() => s.remove(), 380);
+                setTimeout(() => { s.remove(); if (map) map.invalidateSize(); }, 380);
               }
             }, 1200);
           </script>
