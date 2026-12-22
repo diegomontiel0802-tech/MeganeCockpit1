@@ -24,7 +24,7 @@ jobs:
           elif [ -f "app/src/main/assets/car_bg.png" ]; then
             convert app/src/main/assets/car_bg.png -resize 420x320\> -fuzz 8% -transparent black -trim +repage app/src/main/assets/car_bg.png
           fi
-      - name: Generate index.html without internal map
+      - name: Generate index.html (Clean Fullscreen + Split-Screen Maps Toggle)
         run: |
           mkdir -p app/src/main/assets
           cat << 'EOF' > app/src/main/assets/index.html
@@ -97,7 +97,6 @@ jobs:
             .badge-bt { color: #60a5fa; font-weight: 700; cursor: pointer; font-size: 10px; }
             .badge-green { color: var(--green) !important; }
 
-            /* Escenario Carretera Recta en Lluvia */
             .road-stage {
               flex: 1; position: relative; border-radius: 16px; overflow: hidden; margin: 6px 0 8px;
               background: linear-gradient(180deg, #070b14 0%, #101b2c 30%, #1f2e3f 42%, #0d121a 100%);
@@ -174,7 +173,6 @@ jobs:
               text-align: center; font-size: 11px; font-weight: 700; color: #f8fafc;
             }
 
-            /* Barra inferior con telemetría + botones rápidos de Voz y Maps */
             .bottom-bar {
               display: flex; align-items: center; gap: 10px;
               border-top: 1px solid var(--border); padding-top: 8px; z-index: 6;
@@ -198,7 +196,6 @@ jobs:
             .tel-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
             .tel-val { font-size: 12px; font-weight: 700; color: var(--text); margin-top: 1px; }
 
-            /* Dock rojo neón */
             .dock-wrap { display: flex; align-items: center; gap: 8px; height: 54px; transition: height 0.2s ease; }
             .dock-wrap.dock-hidden { height: 26px; }
             .dock {
@@ -227,14 +224,6 @@ jobs:
             .modal-close { background: var(--red); color: #fff; border: none; border-radius: 10px; padding: 8px 16px; font-weight: 700; font-size: 13px; }
             .apps-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
             .app-item { background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); border-radius: 12px; padding: 14px 10px; color: #fff; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; }
-            .dest-input {
-              width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.18);
-              background: #121722; color: #fff; font-size: 16px; margin-bottom: 12px; user-select: text;
-            }
-            .dest-go {
-              width: 100%; padding: 14px; border-radius: 14px; border: none;
-              background: linear-gradient(135deg, #2575fc, #124bb5); color: #fff; font-size: 16px; font-weight: 700;
-            }
 
             @media (max-width: 720px) {
               .header-center { display: none; }
@@ -297,7 +286,7 @@ jobs:
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
                     Voz
                   </button>
-                  <button class="pill-btn pill-maps" onclick="openDestModal()">
+                  <button class="pill-btn pill-maps" onclick="AndroidCar && AndroidCar.toggleMapsSplitScreen()">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
                     Maps
                   </button>
@@ -366,15 +355,6 @@ jobs:
             <div class="apps-grid" id="appsGrid"></div>
           </div>
 
-          <div class="modal" id="destModal">
-            <div class="modal-head">
-              <h3>Navegar de tu ubicación (A) a destino (B)</h3>
-              <button class="modal-close" onclick="closeDestModal()">Cerrar</button>
-            </div>
-            <input type="text" class="dest-input" id="destInput" placeholder="Ej: Centro Comercial Plaza de las Américas, Bogotá" />
-            <button class="dest-go" onclick="goDestination()">Iniciar ruta en Google Maps</button>
-          </div>
-
           <script>
             let lastKmh = 0;
             let weatherLoaded = false;
@@ -428,17 +408,6 @@ jobs:
               requestAnimationFrame(drawRain);
             }
             drawRain();
-
-            function openDestModal() {
-              document.getElementById('destModal').classList.add('open');
-              setTimeout(() => document.getElementById('destInput').focus(), 150);
-            }
-            function closeDestModal() { document.getElementById('destModal').classList.remove('open'); }
-            function goDestination() {
-              const dest = document.getElementById('destInput').value.trim();
-              closeDestModal();
-              if (window.AndroidCar && AndroidCar.navigateTo) AndroidCar.navigateTo(dest);
-            }
 
             function updateClock() {
               const now = new Date();
