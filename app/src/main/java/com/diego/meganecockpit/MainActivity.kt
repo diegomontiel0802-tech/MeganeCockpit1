@@ -4,8 +4,6 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
-import android.bluetooth.BluetoothManager
-import android.bluetooth.BluetoothProfile
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -18,144 +16,66 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.SystemClock
-import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.view.KeyEvent
 import android.view.View
+import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.Locale
 
 class MainActivity : AppCompatActivity(), LocationListener {
 
     private lateinit var webView: WebView
-    private lateinit var locationManager: LocationManager
-    private lateinit var audioManager: AudioManager
+    private var locationManager: LocationManager? = null
     private var speechRecognizer: SpeechRecognizer? = null
-    private var isListening = false
-    private var cachedAppsJson: String? = null
-    private var lastGpsUiUpdate = 0L
-    private var splitLaunchedOnce = false
-
-    companion object {
-        private const val PERMISSION_REQUEST_CODE = 1001
-    }
-
-    private val bluetoothReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            when (intent?.action) {
-                BluetoothDevice.ACTION_ACL_CONNECTED,
-                BluetoothDevice.ACTION_ACL_DISCONNECTED,
-                BluetoothAdapter.ACTION_STATE_CHANGED -> pushBluetoothStatus()
-            }
-        }
-    }
+    private var btReceiver: BroadcastReceiver? = null
+    private val PERM_REQ_CODE = 1001
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableImmersiveMode()
 
-        audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        hideSystemUI()
 
-        webView = WebView(this).apply {
-            setLayerType(View.LAYER_TYPE_HARDWARE, null)
-            setBackgroundColor(0xFF07090E.toInt())
-            settings.apply {
-                javaScriptEnabled = true
-                domStorageEnabled = true
-                databaseEnabled = false
-                allowFileAccess = true
-                cacheMode = WebSettings.LOAD_DEFAULT
-                mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                setSupportZoom(false)
-                builtInZoomControls = false
-                displayZoomControls = false
-                loadsImagesAutomatically = true
-                blockNetworkImage = false
-            }
-            webViewClient = WebViewClient()
-            addJavascriptInterface(AndroidCarBridge(), "AndroidCar")
-        }
+        webView = WebView(this)
+        val settings: WebSettings = webView.settings
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        settings.allowFileAccess = true
+        settings.allowContentAccess = true
+        settings.mediaPlaybackRequiresUserGesture = false
+        settings.cacheMode = WebSettings.LOAD_DEFAULT
+
+        webView.setBackgroundColor(0xFF04060B.toInt())
+        webView.webViewClient = WebViewClient()
+        webView.webChromeClient = WebChromeClient()
+        webView.addJavascriptInterface(WebAppInterface(), "AndroidCar")
 
         setContentView(webView)
         webView.loadUrl("file:///android_asset/index.html")
+
         registerBtReceiver()
         checkAndRequestPermissions()
         initInternalSpeechRecognizer()
-        autoConnectBluetoothOnStartup()
-
-        // Intenta abrir Google Maps automáticamente en pantalla dividida (Split Screen)
-        webView.postDelayed({
-            if (!splitLaunchedOnce) {
-                splitLaunchedOnce = true
-                launchMapsSplitScreenAuto()
-            }
-        }, 1800L)
     }
 
-    private fun launchMapsSplitScreenAuto() {
-        try {
-            val mapsIntent = packageManager.getLaunchIntentForPackage("com.google.android.apps.maps")
-            if (mapsIntent != null) {
-                mapsIntent.addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or
-                        Intent.FLAG_ACTIVITY_MULTIPLE_TASK
-                )
-                startActivity(mapsIntent)
-            }
-        } catch (_: Exception) {
-        }
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemUI()
     }
 
-    private fun registerBtReceiver() {
-        val filter = IntentFilter().apply {
-            addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
-            addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
-            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
-        }
-        try {
-            registerReceiver(bluetoothReceiver, filter)
-        } catch (_: Exception) {
-        }
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun autoConnectBluetoothOnStartup() {
-        try {
-            val btManager = getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
-            val adapter = btManager?.adapter ?: return
-            if (!adapter.isEnabled) {
-                @Suppress("DEPRECATION")
-                adapter.enable()
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
-            ) {
-                return
-            }
-            val a2dp = adapter.getProfileConnectionState(BluetoothProfile.A2DP) == BluetoothProfile.STATE_CONNECTED
-            if (!a2dp) {
-                launchBluetoothApp()
-            }
-        } catch (_: Exception) {
-        }
-    }
-
-    private fun enableImmersiveMode() {
+    private fun hideSystemUI() {
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = (
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
@@ -167,539 +87,370 @@ class MainActivity : AppCompatActivity(), LocationListener {
         )
     }
 
-    override fun onResume() {
-        super.onResume()
-        enableImmersiveMode()
-        webView.onResume()
-        webView.resumeTimers()
-        startLocationUpdates()
-        pushBluetoothStatus()
-    }
-
-    override fun onPause() {
-        super.onPause()
-        webView.onPause()
-        webView.pauseTimers()
-        try {
-            locationManager.removeUpdates(this)
-        } catch (_: Exception) {
-        }
-    }
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) enableImmersiveMode()
-    }
-
     private fun checkAndRequestPermissions() {
-        val needed = mutableListOf<String>()
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            needed.add(Manifest.permission.ACCESS_FINE_LOCATION)
+        val perms = mutableListOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+            Manifest.permission.RECORD_AUDIO
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            perms.add(Manifest.permission.BLUETOOTH_CONNECT)
         }
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            needed.add(Manifest.permission.RECORD_AUDIO)
+        val missing = perms.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
-        ) {
-            needed.add(Manifest.permission.BLUETOOTH_CONNECT)
-        }
-        if (needed.isNotEmpty()) {
-            ActivityCompat.requestPermissions(this, needed.toTypedArray(), PERMISSION_REQUEST_CODE)
+        if (missing.isNotEmpty()) {
+            ActivityCompat.requestPermissions(this, missing.toTypedArray(), PERM_REQ_CODE)
         } else {
             startLocationUpdates()
-            pushBluetoothStatus()
         }
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == PERMISSION_REQUEST_CODE) {
+        if (requestCode == PERM_REQ_CODE) {
             startLocationUpdates()
-            pushBluetoothStatus()
-        }
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun pushBluetoothStatus() {
-        try {
-            val btManager = getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
-            val adapter = btManager?.adapter
-            if (adapter == null || !adapter.isEnabled) {
-                updateBtUi(false, "BT OFF")
-                return
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
-            ) {
-                updateBtUi(false, "BT SIN PERM.")
-                return
-            }
-            val a2dpConnected = adapter.getProfileConnectionState(BluetoothProfile.A2DP) == BluetoothProfile.STATE_CONNECTED
-            val hfpConnected = adapter.getProfileConnectionState(BluetoothProfile.HEADSET) == BluetoothProfile.STATE_CONNECTED
-            if (a2dpConnected || hfpConnected) {
-                val pairedName = adapter.bondedDevices?.firstOrNull()?.name ?: "Conectado"
-                updateBtUi(true, "BT: $pairedName")
-            } else {
-                updateBtUi(false, "AUDIO / BT")
-            }
-        } catch (_: Exception) {
-            updateBtUi(false, "AUDIO / BT")
-        }
-    }
-
-    private fun updateBtUi(connected: Boolean, label: String) {
-        val safeLabel = label.replace("'", "\\'")
-        runOnUiThread {
-            webView.evaluateJavascript(
-                "if(window.updateBtStatus)window.updateBtStatus($connected,'$safeLabel');",
-                null
-            )
         }
     }
 
     @SuppressLint("MissingPermission")
     private fun startLocationUpdates() {
         try {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                val lastGps = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-                val lastNet = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-                val bestLast = lastGps ?: lastNet
-                if (bestLast != null) {
-                    onLocationChanged(bestLast)
-                }
-
-                locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1200L, 0f, this)
-                locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 3000L, 0f, this)
+            locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            if (locationManager?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true) {
+                locationManager?.requestLocationUpdates(LocationManager.GPS_PROVIDER, 600L, 1f, this)
             }
-        } catch (_: Exception) {
-        }
+            if (locationManager?.isProviderEnabled(LocationManager.NETWORK_PROVIDER) == true) {
+                locationManager?.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 1500L, 2f, this)
+            }
+            val last = locationManager?.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                ?: locationManager?.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+            if (last != null) onLocationChanged(last)
+        } catch (_: Exception) {}
     }
 
     override fun onLocationChanged(location: Location) {
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastGpsUiUpdate < 900L) return
-        lastGpsUiUpdate = now
-
-        val rawKmh = if (location.hasSpeed()) location.speed * 3.6f else 0f
-        val filteredKmh = if (rawKmh >= 3.0f) rawKmh.toInt() else 0
+        val kmh = if (location.hasSpeed()) (location.speed * 3.6f).toInt() else 0
         val alt = if (location.hasAltitude()) location.altitude.toInt() else 2640
         val bearing = if (location.hasBearing()) location.bearing else -1f
         val lat = location.latitude
         val lon = location.longitude
         runOnUiThread {
             webView.evaluateJavascript(
-                "if(window.updateTelemetry)window.updateTelemetry($filteredKmh,$alt,$bearing,$lat,$lon);",
+                "window.updateTelemetry && window.updateTelemetry($kmh, $alt, $bearing, $lat, $lon);",
                 null
             )
         }
     }
 
-    private fun navigateToDestination(query: String) {
-        val clean = query.trim()
-        if (clean.isEmpty()) {
-            launchTargetApp("maps")
-            return
-        }
-        try {
-            val navIntent = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=${Uri.encode(clean)}")).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                setPackage("com.google.android.apps.maps")
-            }
-            startActivity(navIntent)
-        } catch (_: Exception) {
-            try {
-                val geoIntent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=${Uri.encode(clean)}")).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    private fun registerBtReceiver() {
+        btReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                when (intent?.action) {
+                    BluetoothDevice.ACTION_ACL_CONNECTED -> {
+                        val name = try {
+                            @Suppress("DEPRECATION")
+                            intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)?.name ?: "BT OK"
+                        } catch (_: Exception) { "BT OK" }
+                        updateBtUi(true, name)
+                    }
+                    BluetoothDevice.ACTION_ACL_DISCONNECTED -> updateBtUi(false, "BT")
+                    BluetoothAdapter.ACTION_STATE_CHANGED -> {
+                        val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
+                        if (state == BluetoothAdapter.STATE_OFF) updateBtUi(false, "BT OFF")
+                    }
                 }
-                startActivity(geoIntent)
-            } catch (_: Exception) {
-                launchTargetApp("maps")
             }
         }
+        val filter = IntentFilter().apply {
+            addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+            addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
+            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+        }
+        registerReceiver(btReceiver, filter)
     }
 
-    private fun updateVoiceUiState(state: String, message: String = "") {
-        val safeMsg = message.replace("'", "\\'")
+    private fun updateBtUi(connected: Boolean, label: String) {
+        val safeLabel = label.replace("'", "")
         runOnUiThread {
             webView.evaluateJavascript(
-                "if(window.onVoiceState)window.onVoiceState('$state','$safeMsg');",
+                "window.updateBtStatus && window.updateBtStatus($connected, '$safeLabel');",
                 null
             )
         }
     }
 
     private fun initInternalSpeechRecognizer() {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) return
         runOnUiThread {
-            if (!SpeechRecognizer.isRecognitionAvailable(this)) return@runOnUiThread
-            speechRecognizer?.destroy()
-            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
-                setRecognitionListener(object : RecognitionListener {
-                    override fun onReadyForSpeech(params: Bundle?) {
-                        isListening = true
-                        updateVoiceUiState("listening", "Escuchando...")
+            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this)
+            speechRecognizer?.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    notifyVoice("listening", "Escuchando...")
+                }
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {
+                    notifyVoice("processing", "Procesando...")
+                }
+                override fun onError(error: Int) {
+                    notifyVoice("done", "Sin comando")
+                }
+                override fun onResults(results: Bundle?) {
+                    val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    val spoken = matches?.firstOrNull()?.lowercase()?.trim() ?: ""
+                    if (spoken.isNotEmpty()) {
+                        processVoiceCommand(spoken)
+                    } else {
+                        notifyVoice("done", "No escuché")
                     }
-
-                    override fun onBeginningOfSpeech() {}
-                    override fun onRmsChanged(rmsdB: Float) {}
-                    override fun onBufferReceived(buffer: ByteArray?) {}
-
-                    override fun onEndOfSpeech() {
-                        isListening = false
-                        updateVoiceUiState("processing", "Procesando...")
-                    }
-
-                    override fun onError(error: Int) {
-                        isListening = false
-                        updateVoiceUiState("idle", "")
-                    }
-
-                    override fun onResults(results: Bundle?) {
-                        isListening = false
-                        val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                            ?.firstOrNull()?.lowercase(Locale.ROOT)?.trim()
-                        if (!spoken.isNullOrEmpty()) {
-                            updateVoiceUiState("done", spoken)
-                            processVoiceCommand(spoken)
-                        } else {
-                            updateVoiceUiState("idle", "")
-                        }
-                    }
-
-                    override fun onPartialResults(partialResults: Bundle?) {}
-                    override fun onEvent(eventType: Int, params: Bundle?) {}
-                })
-            }
+                }
+                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
         }
     }
 
-    private fun startVoiceRecognition() {
+    private fun notifyVoice(state: String, msg: String) {
+        val clean = msg.replace("'", "")
         runOnUiThread {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), PERMISSION_REQUEST_CODE)
-                Toast.makeText(this, "Concede permiso de micrófono primero", Toast.LENGTH_SHORT).show()
-                return@runOnUiThread
-            }
-
-            if (isListening) {
-                try {
-                    speechRecognizer?.stopListening()
-                } catch (_: Exception) {
-                }
-                isListening = false
-                updateVoiceUiState("idle", "")
-                return@runOnUiThread
-            }
-
-            if (SpeechRecognizer.isRecognitionAvailable(this)) {
-                if (speechRecognizer == null) initInternalSpeechRecognizer()
-                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-CO")
-                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-                }
-                try {
-                    speechRecognizer?.startListening(intent)
-                    return@runOnUiThread
-                } catch (_: Exception) {
-                    isListening = false
-                    updateVoiceUiState("idle", "")
-                }
-            }
-
-            Toast.makeText(this, "Reconocimiento interno no disponible en este radio", Toast.LENGTH_SHORT).show()
+            webView.evaluateJavascript("window.onVoiceState && window.onVoiceState('$state', '$clean');", null)
         }
     }
 
-    private fun processVoiceCommand(spoken: String) {
+    private fun processVoiceCommand(cmd: String) {
+        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         when {
-            spoken.contains("subir volumen") || spoken.contains("sube el volumen") || spoken.contains("más volumen") ->
-                adjustSystemVolume(AudioManager.ADJUST_RAISE, 3)
-            spoken.contains("bajar volumen") || spoken.contains("baja el volumen") || spoken.contains("menos volumen") ->
-                adjustSystemVolume(AudioManager.ADJUST_LOWER, 3)
-            spoken.contains("silencio") || spoken.contains("mute") || spoken.contains("quitar volumen") ->
-                setVolumePercentage(0)
-            spoken.contains("volumen al máximo") || spoken.contains("volumen máximo") || spoken.contains("todo el volumen") ->
-                setVolumePercentage(90)
-            spoken.contains("volumen medio") || spoken.contains("mitad de volumen") ->
-                setVolumePercentage(50)
-            spoken.contains("siguiente emisora") || spoken.contains("cambia de emisora") || spoken.contains("siguiente") ->
+            cmd.contains("subir volumen") || cmd.contains("sube el volumen") -> {
+                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+                notifyVoice("done", "Volumen +")
+            }
+            cmd.contains("bajar volumen") || cmd.contains("baja el volumen") -> {
+                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+                notifyVoice("done", "Volumen -")
+            }
+            cmd.contains("silencio") || cmd.contains("mute") -> {
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, AudioManager.FLAG_SHOW_UI)
+                notifyVoice("done", "Silencio")
+            }
+            cmd.contains("volumen medio") -> {
+                val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, (max * 0.5).toInt(), AudioManager.FLAG_SHOW_UI)
+                notifyVoice("done", "Volumen 50%")
+            }
+            cmd.contains("volumen máximo") || cmd.contains("volumen maximo") -> {
+                val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, (max * 0.9).toInt(), AudioManager.FLAG_SHOW_UI)
+                notifyVoice("done", "Volumen 90%")
+            }
+            cmd.contains("pausa") || cmd.contains("pausar") -> {
+                sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
+                notifyVoice("done", "Pausa")
+            }
+            cmd.contains("reproducir") || cmd.contains("play") -> {
+                sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
+                notifyVoice("done", "Reproduciendo")
+            }
+            cmd.contains("siguiente") -> {
                 sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
-            spoken.contains("emisora anterior") || spoken.contains("anterior") ->
+                notifyVoice("done", "Siguiente")
+            }
+            cmd.contains("anterior") -> {
                 sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
-            spoken.contains("mapa") || spoken.contains("maps") || spoken.contains("waze") || spoken.contains("navegar") ->
-                launchTargetApp("maps")
-            spoken.contains("youtube") ->
-                launchTargetApp("youtube")
-            spoken.contains("spotify") || spoken.contains("música") ->
-                launchTargetApp("spotify")
-            spoken.contains("radio") || spoken.contains("emisora") ->
-                launchTargetApp("radio")
-            spoken.contains("whatsapp") ->
-                launchTargetApp("whatsapp")
-            spoken.contains("teléfono") || spoken.contains("llamar") ->
-                launchTargetApp("phone")
-            spoken.contains("bluetooth") ->
-                launchTargetApp("bluetooth")
-            spoken.contains("pausa") || spoken.contains("pausar") || spoken.contains("reproducir") || spoken.contains("play") ->
-                sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                notifyVoice("done", "Anterior")
+            }
+            cmd.contains("spotify") || cmd.contains("música") || cmd.contains("musica") -> {
+                launchByKeywords(listOf("spotify", "music"))
+                notifyVoice("done", "Abriendo Spotify")
+            }
+            cmd.contains("youtube") -> {
+                launchByKeywords(listOf("youtube"))
+                notifyVoice("done", "Abriendo YouTube")
+            }
+            cmd.contains("radio") || cmd.contains("emisora") -> {
+                launchByKeywords(listOf("radio", "fmradio", "fmr"))
+                notifyVoice("done", "Abriendo Radio")
+            }
+            cmd.contains("whatsapp") -> {
+                launchByKeywords(listOf("whatsapp"))
+                notifyVoice("done", "Abriendo WhatsApp")
+            }
+            cmd.contains("teléfono") || cmd.contains("telefono") || cmd.contains("llamar") -> {
+                launchByKeywords(listOf("dialer", "phone", "telecom"))
+                notifyVoice("done", "Abriendo Teléfono")
+            }
+            cmd.contains("bluetooth") -> {
+                launchBluetoothApp()
+                notifyVoice("done", "Abriendo BT")
+            }
             else -> {
-                val query = spoken
-                    .removePrefix("llévame a ")
-                    .removePrefix("llevame a ")
-                    .removePrefix("ir a ")
-                    .removePrefix("ruta a ")
-                    .removePrefix("buscar ")
+                val cleanDest = cmd
+                    .replace("llévame a", "")
+                    .replace("llevame a", "")
+                    .replace("ir a", "")
+                    .replace("ruta a", "")
                     .trim()
-                navigateToDestination(query)
+                navigateMaps(cleanDest)
+                notifyVoice("done", "Ruta: $cleanDest")
             }
         }
     }
 
     private fun sendMediaKey(keyCode: Int) {
+        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+    }
+
+    private fun navigateMaps(destination: String) {
         try {
-            val now = SystemClock.uptimeMillis()
-            audioManager.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0))
-            audioManager.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0))
+            val uri = if (destination.isNotBlank()) {
+                Uri.parse("google.navigation:q=${Uri.encode(destination)}")
+            } else {
+                Uri.parse("geo:0,0?q=")
+            }
+            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                setPackage("com.google.android.apps.maps")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
+            }
+            startActivity(intent)
         } catch (_: Exception) {
+            launchByKeywords(listOf("maps", "waze"))
         }
-    }
-
-    private fun adjustSystemVolume(direction: Int, steps: Int = 3) {
-        try {
-            repeat(steps) {
-                audioManager.adjustStreamVolume(
-                    AudioManager.STREAM_MUSIC,
-                    direction,
-                    AudioManager.FLAG_SHOW_UI
-                )
-            }
-        } catch (_: Exception) {
-        }
-    }
-
-    private fun setVolumePercentage(percent: Int) {
-        try {
-            val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-            val target = ((percent.coerceIn(0, 100) / 100.0) * max).toInt()
-            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, AudioManager.FLAG_SHOW_UI)
-        } catch (_: Exception) {
-        }
-    }
-
-    private fun openAnyAppByKeywords(
-        knownPackages: List<String>,
-        keywords: List<String>,
-        excludeProjection: Boolean = true
-    ): Boolean {
-        for (pkg in knownPackages) {
-            packageManager.getLaunchIntentForPackage(pkg)?.let {
-                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                it.setPackage(pkg)
-                startActivity(it)
-                return true
-            }
-        }
-
-        val mainIntent = Intent(Intent.ACTION_MAIN, null).apply {
-            addCategory(Intent.CATEGORY_LAUNCHER)
-        }
-        val apps = packageManager.queryIntentActivities(mainIntent, 0)
-        for (info in apps) {
-            val appPkg = info.activityInfo.packageName
-            if (appPkg == packageName) continue
-            val lowerPkg = appPkg.lowercase(Locale.ROOT)
-            val lowerLabel = info.loadLabel(packageManager).toString().lowercase(Locale.ROOT)
-
-            if (excludeProjection) {
-                val isProjection = lowerPkg.contains("projection") ||
-                    lowerPkg.contains("zlink") ||
-                    lowerPkg.contains("carlink") ||
-                    lowerPkg.contains("androidauto")
-                if (isProjection) continue
-            }
-
-            if (keywords.any { kw -> lowerLabel.contains(kw) || lowerPkg.contains(kw) }) {
-                packageManager.getLaunchIntentForPackage(appPkg)?.let {
-                    it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    it.setPackage(appPkg)
-                    startActivity(it)
-                    return true
-                }
-            }
-        }
-        return false
-    }
-
-    private fun launchRadioApp(): Boolean {
-        return openAnyAppByKeywords(
-            knownPackages = listOf(
-                "com.ts.radio", "com.tw.radio", "com.syu.radio",
-                "com.qf.radio", "com.android.fmradio", "com.caf.fmradio",
-                "com.qf.fm", "com.dudubao.radio", "com.fyt.radio",
-                "com.joying.radio", "com.hct.radio"
-            ),
-            keywords = listOf("radio", "fm")
-        )
     }
 
     private fun launchBluetoothApp() {
-        val opened = openAnyAppByKeywords(
-            knownPackages = listOf(
-                "com.ts.bluetooth", "com.syu.bt", "com.tw.bt",
-                "com.qf.bt", "com.fyt.bt", "com.joying.bt",
-                "com.hct.bluetooth", "com.dudubao.bt"
-            ),
-            keywords = listOf("bluetooth", "btmusic", "btphone", "bt")
-        )
-        if (!opened) {
-            try {
-                startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                })
-            } catch (_: Exception) {
-                Toast.makeText(this, "Bluetooth no disponible", Toast.LENGTH_SHORT).show()
-            }
-        }
+        launchByKeywords(listOf("bluetooth", "btmusic", "btphone"))
     }
 
-    private fun launchPhoneApp() {
-        val opened = openAnyAppByKeywords(
-            knownPackages = listOf(
-                "com.android.dialer", "com.google.android.dialer",
-                "com.syu.bt", "com.ts.bluetooth", "com.qf.bt"
-            ),
-            keywords = listOf("teléfono", "telefono", "phone", "dialer", "llamar")
-        )
-        if (!opened) {
-            try {
-                startActivity(Intent(Intent.ACTION_DIAL).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                })
-            } catch (_: Exception) {
-            }
-        }
-    }
-
-    private fun launchTargetApp(appKey: String) {
+    private fun launchByKeywords(keywords: List<String>) {
         try {
-            when (appKey.lowercase(Locale.ROOT)) {
-                "home_system" -> startActivity(Intent(Intent.ACTION_MAIN).apply {
-                    addCategory(Intent.CATEGORY_HOME)
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                })
-                "bluetooth" -> launchBluetoothApp()
-                "phone" -> launchPhoneApp()
-                "radio" -> if (!launchRadioApp()) Toast.makeText(this, "Radio no encontrada", Toast.LENGTH_SHORT).show()
-                "maps" -> {
-                    val ok = openAnyAppByKeywords(
-                        knownPackages = listOf("com.google.android.apps.maps", "com.waze"),
-                        keywords = listOf("maps", "mapa", "waze")
-                    )
-                    if (!ok) Toast.makeText(this, "App de mapas no encontrada", Toast.LENGTH_SHORT).show()
-                }
-                "youtube" -> {
-                    val ok = openAnyAppByKeywords(
-                        knownPackages = listOf(
-                            "com.google.android.youtube",
-                            "app.revanced.android.youtube",
-                            "com.google.android.apps.youtube.music"
-                        ),
-                        keywords = listOf("youtube", "vanced", "revanced", "smarttube")
-                    )
-                    if (!ok) Toast.makeText(this, "YouTube no encontrado en el radio", Toast.LENGTH_SHORT).show()
-                }
-                "whatsapp" -> {
-                    val ok = openAnyAppByKeywords(
-                        knownPackages = listOf("com.whatsapp", "com.whatsapp.w4b"),
-                        keywords = listOf("whatsapp")
-                    )
-                    if (!ok) Toast.makeText(this, "WhatsApp no encontrado en el radio", Toast.LENGTH_SHORT).show()
-                }
-                "spotify" -> {
-                    val ok = openAnyAppByKeywords(
-                        knownPackages = listOf("com.spotify.music", "com.spotify.lite"),
-                        keywords = listOf("spotify")
-                    )
-                    if (!ok) Toast.makeText(this, "Spotify no encontrado en el radio", Toast.LENGTH_SHORT).show()
+            val pm = packageManager
+            val apps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+            for (app in apps) {
+                val pkg = app.packageName.lowercase()
+                val label = pm.getApplicationLabel(app).toString().lowercase()
+                if (keywords.any { pkg.contains(it) || label.contains(it) }) {
+                    val launch = pm.getLaunchIntentForPackage(app.packageName)
+                    if (launch != null) {
+                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(launch)
+                        return
+                    }
                 }
             }
-        } catch (_: Exception) {
-        }
+        } catch (_: Exception) {}
     }
 
-    inner class AndroidCarBridge {
+    inner class WebAppInterface {
+
         @JavascriptInterface
-        fun openApp(appKey: String) {
-            runOnUiThread { launchTargetApp(appKey) }
+        fun toggleMapsSplitScreen() {
+            runOnUiThread {
+                val isInSplit = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    isInMultiWindowMode
+                } else {
+                    false
+                }
+
+                if (isInSplit) {
+                    val selfIntent = Intent(this@MainActivity, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    }
+                    startActivity(selfIntent)
+                } else {
+                    val mapsIntent = packageManager.getLaunchIntentForPackage("com.google.android.apps.maps")
+                    if (mapsIntent != null) {
+                        mapsIntent.flags = Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or Intent.FLAG_ACTIVITY_NEW_TASK
+                        startActivity(mapsIntent)
+                    }
+                }
+            }
         }
 
         @JavascriptInterface
-        fun navigateTo(destination: String) {
-            runOnUiThread { navigateToDestination(destination) }
+        fun openApp(name: String) {
+            runOnUiThread {
+                when (name.lowercase()) {
+                    "radio" -> launchByKeywords(listOf("radio", "fmradio", "fmr"))
+                    "bluetooth" -> launchBluetoothApp()
+                    "phone" -> launchByKeywords(listOf("dialer", "phone", "telecom"))
+                    "spotify" -> launchByKeywords(listOf("spotify"))
+                    "youtube" -> launchByKeywords(listOf("youtube"))
+                    "whatsapp" -> launchByKeywords(listOf("whatsapp"))
+                    "maps" -> toggleMapsSplitScreen()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun navigateTo(dest: String) {
+            runOnUiThread { navigateMaps(dest) }
         }
 
         @JavascriptInterface
         fun startVoice() {
-            startVoiceRecognition()
-        }
-
-        @JavascriptInterface
-        fun mediaControl(cmd: String) {
             runOnUiThread {
-                when (cmd) {
-                    "playpause" -> sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
-                    "next" -> sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
-                    "prev" -> sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO)
+                    != PackageManager.PERMISSION_GRANTED
+                ) {
+                    checkAndRequestPermissions()
+                    return@runOnUiThread
                 }
+                if (speechRecognizer == null) {
+                    notifyVoice("done", "Voz no disponible")
+                    return@runOnUiThread
+                }
+                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-CO")
+                }
+                speechRecognizer?.startListening(intent)
             }
         }
 
         @JavascriptInterface
         fun getInstalledApps(): String {
-            cachedAppsJson?.let { return it }
             val arr = JSONArray()
-            val mainIntent = Intent(Intent.ACTION_MAIN, null).apply { addCategory(Intent.CATEGORY_LAUNCHER) }
-            for (info in packageManager.queryIntentActivities(mainIntent, 0)) {
-                val pkg = info.activityInfo.packageName
-                if (pkg == packageName) continue
-                arr.put(JSONObject().apply {
-                    put("name", info.loadLabel(packageManager).toString())
-                    put("pkg", pkg)
-                })
-            }
-            return arr.toString().also { cachedAppsJson = it }
+            try {
+                val pm = packageManager
+                val intent = Intent(Intent.ACTION_MAIN, null).apply {
+                    addCategory(Intent.CATEGORY_LAUNCHER)
+                }
+                val list = pm.queryIntentActivities(intent, 0)
+                for (info in list) {
+                    val obj = JSONObject()
+                    obj.put("name", info.loadLabel(pm).toString())
+                    obj.put("pkg", info.activityInfo.packageName)
+                    arr.put(obj)
+                }
+            } catch (_: Exception) {}
+            return arr.toString()
         }
 
         @JavascriptInterface
         fun launchPackage(pkg: String) {
             runOnUiThread {
-                packageManager.getLaunchIntentForPackage(pkg)?.let {
-                    it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    startActivity(it)
-                }
+                try {
+                    val launch = packageManager.getLaunchIntentForPackage(pkg)
+                    if (launch != null) {
+                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(launch)
+                    }
+                } catch (_: Exception) {}
             }
         }
     }
 
-    override fun onLowMemory() {
-        super.onLowMemory()
-        cachedAppsJson = null
-        webView.clearCache(false)
-    }
-
     override fun onDestroy() {
         super.onDestroy()
-        try {
-            unregisterReceiver(bluetoothReceiver)
-        } catch (_: Exception) {
-        }
-        try {
-            speechRecognizer?.destroy()
-            speechRecognizer = null
-            locationManager.removeUpdates(this)
-            webView.destroy()
-        } catch (_: Exception) {
-        }
+        try { locationManager?.removeUpdates(this) } catch (_: Exception) {}
+        try { speechRecognizer?.destroy() } catch (_: Exception) {}
+        try { btReceiver?.let { unregisterReceiver(it) } } catch (_: Exception) {}
     }
 }
