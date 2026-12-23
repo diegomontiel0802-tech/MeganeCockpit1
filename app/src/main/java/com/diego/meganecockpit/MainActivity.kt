@@ -199,15 +199,16 @@ class MainActivity : AppCompatActivity(), LocationListener {
                     notifyVoice("processing", "Procesando...")
                 }
                 override fun onError(error: Int) {
-                    notifyVoice("done", "Sin comando")
+                    notifyVoice("done", "Error voz ($error)")
                 }
                 override fun onResults(results: Bundle?) {
                     val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     val spoken = matches?.firstOrNull()?.lowercase()?.trim() ?: ""
                     if (spoken.isNotEmpty()) {
+                        notifyVoice("processing", "Oí: $spoken")
                         processVoiceCommand(spoken)
                     } else {
-                        notifyVoice("done", "No escuché")
+                        notifyVoice("done", "No escuché nada")
                     }
                 }
                 override fun onPartialResults(partialResults: Bundle?) {}
@@ -234,12 +235,21 @@ class MainActivity : AppCompatActivity(), LocationListener {
             cmd.contains("google") ||
             cmd.contains("asistente") -> {
                 try {
-                    startActivity(Intent(Intent.ACTION_VOICE_COMMAND).apply {
+                    val assistIntent = Intent(Intent.ACTION_ASSIST).apply {
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    })
-                    notifyVoice("done", "Abriendo Google")
+                    }
+                    startActivity(assistIntent)
+                    notifyVoice("done", "Asistente abierto")
                 } catch (_: Exception) {
-                    notifyVoice("done", "Google no disponible")
+                    try {
+                        val voiceIntent = Intent(Intent.ACTION_VOICE_COMMAND).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                        }
+                        startActivity(voiceIntent)
+                        notifyVoice("done", "Google abierto")
+                    } catch (_: Exception) {
+                        notifyVoice("done", "Google no disponible")
+                    }
                 }
             }
             cmd.contains("subir volumen") || cmd.contains("sube el volumen") -> {
