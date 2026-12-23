@@ -288,6 +288,20 @@ class MainActivity : AppCompatActivity(), LocationListener {
                 launchBluetoothApp()
                 notifyVoice("done", "Abriendo BT")
             }
+            cmd.contains("waze") -> {
+                launchByKeywords(listOf("waze"))
+                notifyVoice("done", "Abriendo Waze")
+            }
+            cmd.contains("google") || cmd.contains("asistente") -> {
+                try {
+                    startActivity(Intent(Intent.ACTION_VOICE_COMMAND).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    })
+                    notifyVoice("done", "Abriendo Google")
+                } catch (_: Exception) {
+                    notifyVoice("done", "Google no disponible")
+                }
+            }
             else -> {
                 val cleanDest = cmd
                     .replace("llévame a", "")
