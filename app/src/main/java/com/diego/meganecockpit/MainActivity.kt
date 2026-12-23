@@ -320,7 +320,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
             }
             startActivity(intent)
         } catch (_: Exception) {
-            launchByKeywords(listOf("maps", "waze"))
+            launchByKeywords(listOf("maps", "waze", "navigation"))
         }
     }
 
@@ -364,10 +364,19 @@ class MainActivity : AppCompatActivity(), LocationListener {
                     }
                     startActivity(selfIntent)
                 } else {
-                    val mapsIntent = packageManager.getLaunchIntentForPackage("com.google.android.apps.maps")
-                    if (mapsIntent != null) {
-                        mapsIntent.flags = Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or Intent.FLAG_ACTIVITY_NEW_TASK
-                        startActivity(mapsIntent)
+                    val mapPackages = listOf(
+                        "com.google.android.apps.maps",
+                        "com.google.android.apps.mapslite",
+                        "com.waze"
+                    )
+                    val launched = mapPackages.firstNotNullOfOrNull { pkg ->
+                        packageManager.getLaunchIntentForPackage(pkg)
+                    }
+                    if (launched != null) {
+                        launched.flags = Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or Intent.FLAG_ACTIVITY_NEW_TASK
+                        startActivity(launched)
+                    } else {
+                        launchByKeywords(listOf("maps", "waze", "navigation"))
                     }
                 }
             }
@@ -445,6 +454,19 @@ class MainActivity : AppCompatActivity(), LocationListener {
                 } catch (_: Exception) {}
             }
         }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        try { webView.onPause() } catch (_: Exception) {}
+        try { locationManager?.removeUpdates(this) } catch (_: Exception) {}
+    }
+
+    override fun onResume() {
+        super.onResume()
+        try { webView.onResume() } catch (_: Exception) {}
+        startLocationUpdates()
+        hideSystemUI()
     }
 
     override fun onDestroy() {
