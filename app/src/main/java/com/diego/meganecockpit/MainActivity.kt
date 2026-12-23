@@ -226,6 +226,22 @@ class MainActivity : AppCompatActivity(), LocationListener {
     private fun processVoiceCommand(cmd: String) {
         val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         when {
+            (cmd.contains("envía") && cmd.contains("whatsapp")) ||
+            (cmd.contains("envia") && cmd.contains("whatsapp")) ||
+            (cmd.contains("manda") && cmd.contains("whatsapp")) ||
+            (cmd.contains("enviar") && cmd.contains("whatsapp")) ||
+            (cmd.contains("mensaje") && cmd.contains("whatsapp")) ||
+            cmd.contains("google") ||
+            cmd.contains("asistente") -> {
+                try {
+                    startActivity(Intent(Intent.ACTION_VOICE_COMMAND).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    })
+                    notifyVoice("done", "Abriendo Google")
+                } catch (_: Exception) {
+                    notifyVoice("done", "Google no disponible")
+                }
+            }
             cmd.contains("subir volumen") || cmd.contains("sube el volumen") -> {
                 audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
                 notifyVoice("done", "Volumen +")
@@ -291,16 +307,6 @@ class MainActivity : AppCompatActivity(), LocationListener {
             cmd.contains("waze") -> {
                 launchByKeywords(listOf("waze"))
                 notifyVoice("done", "Abriendo Waze")
-            }
-            cmd.contains("google") || cmd.contains("asistente") -> {
-                try {
-                    startActivity(Intent(Intent.ACTION_VOICE_COMMAND).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    })
-                    notifyVoice("done", "Abriendo Google")
-                } catch (_: Exception) {
-                    notifyVoice("done", "Google no disponible")
-                }
             }
             else -> {
                 val cleanDest = cmd
