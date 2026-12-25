@@ -17,6 +17,39 @@ jobs:
         run: |
           find . -type f \( -name "*.gradle" -o -name "*.kt" -o -name "*.xml" -o -name "*.properties" \) -exec sed -i '1s/^\xEF\xBB\xBF//' {} +
 
+      - name: Remove black background from car image automatically
+        run: |
+          python3 - << 'PY'
+          import os
+          try:
+              from PIL import Image
+          except ImportError:
+              os.system("pip install pillow -q")
+              from PIL import Image
+
+          src = None
+          for p in ["app/src/main/assets/car_bg.png", "app/src/main/assets/car_bg.jpg"]:
+              if os.path.exists(p):
+                  src = p
+                  break
+
+          if src:
+              img = Image.open(src).convert("RGBA")
+              data = img.getdata()
+              new_data = []
+              for r, g, b, a in data:
+                  # Convierte píxeles negros / casi negros en transparentes
+                  if r < 28 and g < 28 and b < 28:
+                      new_data.append((r, g, b, 0))
+                  else:
+                      new_data.append((r, g, b, a))
+              img.putdata(new_data)
+              img.save("app/src/main/assets/car_bg_transparent.png", "PNG")
+              print("OK: car_bg_transparent.png generado sin fondo negro")
+          else:
+              print("AVISO: No se encontró car_bg.png/jpg en assets")
+          PY
+
       - name: Generate final index.html
         run: |
           mkdir -p app/src/main/assets
@@ -26,17 +59,16 @@ jobs:
           <head>
           <meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-          <title>MeganeCockpit - Luxury Glass</title>
+          <title>MeganeCockpit - Gran Turismo Glass</title>
           <style>
             :root {
-              --bg-dark: #05080e;
-              --glass-bg: rgba(18, 25, 41, 0.48);
-              --glass-border: rgba(255, 255, 255, 0.12);
-              --accent-red: #e62e2d;
-              --accent-red-glow: rgba(230, 46, 45, 0.55);
-              --accent-blue: #00bfff;
-              --text-main: #f8fafc;
-              --text-muted: #94a3b8;
+              --bg-dark: #060911;
+              --glass-bg: rgba(18, 24, 36, 0.56);
+              --accent-red: #ff2e38;
+              --accent-red-glow: rgba(255, 46, 56, 0.55);
+              --accent-cyan: #00d2ff;
+              --text-main: #ffffff;
+              --text-muted: #b0b8c9;
               --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             }
 
@@ -49,305 +81,335 @@ jobs:
               color: var(--text-main);
             }
 
-            /* Fondo Dinámico: Carretera mojada bajo la lluvia */
-            .road-bg-container {
-              position: fixed; inset: 0; z-index: 1;
-              background: linear-gradient(180deg, #090e1a 0%, #151d30 38%, #0f1523 70%, #060a12 100%);
-              overflow: hidden;
+            /* ===== ESCENA GRAN TURISMO ANIMADA ===== */
+            .gt-world {
+              position: fixed; inset: 0; z-index: 1; overflow: hidden;
+              background: linear-gradient(180deg, #5c7696 0%, #8e9fb2 26%, #c8b6a6 40%, #4b5a69 44%, #1f242c 100%);
             }
-            .rain-canvas {
-              position: absolute; inset: 0; width: 100%; height: 100%;
-              opacity: 0.75; pointer-events: none; z-index: 2;
+            .gt-clouds {
+              position: absolute; top: 0; left: -20%; width: 140%; height: 42%;
+              background:
+                radial-gradient(ellipse 260px 55px at 22% 45%, rgba(255,255,255,0.45) 0%, transparent 70%),
+                radial-gradient(ellipse 320px 65px at 58% 35%, rgba(255,245,235,0.42) 0%, transparent 70%),
+                radial-gradient(ellipse 240px 50px at 84% 52%, rgba(255,255,255,0.38) 0%, transparent 70%);
+              animation: cloudDrift 28s linear infinite;
             }
-            .road-perspective {
-              position: absolute; bottom: 0; left: 0; right: 0; height: 68%;
-              background: linear-gradient(180deg, rgba(21, 29, 48, 0.6) 0%, rgba(13, 19, 32, 0.9) 60%, rgba(6, 10, 18, 1) 100%);
-              perspective: 160px; z-index: 2;
-            }
-            .road-strip {
-              position: absolute; bottom: -15%; left: -20%; width: 140%; height: 100%;
-              background: linear-gradient(180deg, #182133 0%, #0f1624 55%, #070b13 100%);
-              transform: rotateX(54deg); transform-origin: bottom center;
-              border-left: 3px solid rgba(255, 255, 255, 0.25);
-              border-right: 3px solid rgba(255, 255, 255, 0.25);
-            }
-            .road-lines {
-              position: absolute; inset: -100% 0 0 0;
-              background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.7) 0 45%, transparent 45% 100%);
-              background-size: 5px 44px; background-position: center 0; background-repeat: repeat-y;
-              animation: roadMove 0.55s linear infinite;
-            }
-            @keyframes roadMove { from { transform: translateY(0); } to { transform: translateY(44px); } }
+            @keyframes cloudDrift { from { transform: translateX(0); } to { transform: translateX(-8%); } }
 
-            .car-container {
-              position: absolute; bottom: 12%; left: 50%; transform: translateX(-50%);
-              z-index: 5; text-align: center; width: 280px; pointer-events: none;
-            }
-            .car-img {
-              width: 175px; object-fit: contain;
-              filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.85)) saturate(1.15);
-              animation: carDriveVibe 0.35s ease-in-out infinite;
-            }
-            @keyframes carDriveVibe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
-            .tire-spray {
-              position: absolute; bottom: -4px; left: 18%; right: 18%; height: 25px;
-              background: radial-gradient(ellipse at bottom, rgba(185, 215, 255, 0.45) 0%, transparent 68%);
-              filter: blur(3px); animation: sprayFlutter 0.1s infinite;
-            }
-            @keyframes sprayFlutter { 0%, 100% { opacity: 0.75; transform: scaleX(1); } 50% { opacity: 0.95; transform: scaleX(1.12); } }
-            .brake-glow {
-              position: absolute; bottom: 8px; left: 24%; right: 24%; height: 20px;
-              background: radial-gradient(ellipse at center, rgba(230, 46, 45, 0.8) 0%, transparent 70%);
-              opacity: 0.75;
+            .gt-hills {
+              position: absolute; top: 24%; left: 0; right: 0; height: 19%;
+              background:
+                radial-gradient(ellipse 38% 100% at 15% 100%, #3d4f3d 0%, transparent 72%),
+                radial-gradient(ellipse 45% 95% at 50% 100%, #334436 0%, transparent 72%),
+                radial-gradient(ellipse 40% 100% at 85% 100%, #2d3c31 0%, transparent 72%);
             }
 
-            /* Dashboard Overlay */
+            .gt-stand-left, .gt-stand-right {
+              position: absolute; top: 32%; width: 28%; height: 12%;
+              background: repeating-linear-gradient(
+                180deg,
+                rgba(195, 70, 60, 0.55) 0px, rgba(195, 70, 60, 0.55) 3px,
+                rgba(220, 220, 220, 0.4) 3px, rgba(220, 220, 220, 0.4) 6px
+              );
+              filter: blur(0.6px); opacity: 0.72;
+            }
+            .gt-stand-left { left: 0; transform: skewX(-18deg); border-right: 4px solid #333; }
+            .gt-stand-right { right: 0; transform: skewX(18deg); border-left: 4px solid #333; }
+
+            .gt-bridge {
+              position: absolute; top: 31%; left: 50%; transform: translateX(-50%);
+              width: 340px; max-width: 44vw; height: 32px;
+              background: linear-gradient(180deg, #1b222e 0%, #0f141d 100%);
+              border: 1px solid rgba(255,255,255,0.22); border-radius: 3px;
+              box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+              display: flex; align-items: center; justify-content: center; gap: 10px; z-index: 2;
+            }
+            .gt-bridge::before, .gt-bridge::after {
+              content: ""; position: absolute; top: 30px; width: 10px; height: 52px;
+              background: linear-gradient(90deg, #2d3440, #161b22);
+            }
+            .gt-bridge::before { left: 10px; }
+            .gt-bridge::after { right: 10px; }
+            .gt-logo-txt { font-size: 13px; font-weight: 900; font-style: italic; letter-spacing: 2px; color: #f8fafc; }
+            .gt-logo-tag { font-size: 11px; font-weight: 900; color: #ff2e38; background: #fff; padding: 1px 5px; border-radius: 2px; font-style: italic; }
+
+            .gt-track-wrap {
+              position: absolute; bottom: 0; left: 0; right: 0; height: 60%;
+              perspective: 180px; overflow: hidden; z-index: 3;
+            }
+            .gt-grass { position: absolute; inset: 0; background: linear-gradient(180deg, #32432e 0%, #243321 55%, #162015 100%); }
+            .gt-track {
+              position: absolute; bottom: -10%; left: 50%; width: 820px; height: 145%;
+              transform: translateX(-50%) rotateX(62deg); transform-origin: bottom center;
+              background: linear-gradient(90deg, #22262e 0%, #2d323b 12%, #353b45 50%, #2d323b 88%, #22262e 100%);
+              box-shadow: inset 0 0 60px rgba(0,0,0,0.45); overflow: hidden;
+            }
+            .gt-curb-left, .gt-curb-right {
+              position: absolute; top: -100%; bottom: 0; width: 34px;
+              background-image: repeating-linear-gradient(to bottom, #e62e2d 0px, #e62e2d 42px, #f8fafc 42px, #f8fafc 84px);
+              animation: trackScroll 0.6s linear infinite; animation-play-state: running;
+            }
+            .gt-curb-left { left: 0; border-right: 4px solid rgba(255,255,255,0.85); }
+            .gt-curb-right { right: 0; border-left: 4px solid rgba(255,255,255,0.85); }
+
+            .gt-lane-lines {
+              position: absolute; top: -100%; bottom: 0; left: 50%; width: 6px; transform: translateX(-50%);
+              background-image: repeating-linear-gradient(to bottom, rgba(255,255,255,0.75) 0px, rgba(255,255,255,0.75) 48px, transparent 48px, transparent 96px);
+              animation: laneScroll 0.6s linear infinite; animation-play-state: running;
+            }
+            @keyframes trackScroll { from { transform: translateY(0); } to { transform: translateY(84px); } }
+            @keyframes laneScroll { from { transform: translateX(-50%) translateY(0); } to { transform: translateX(-50%) translateY(96px); } }
+
+            /* Mégane II sin fondo negro */
+            .gt-car-box {
+              position: absolute; bottom: 13%; left: 50%; transform: translateX(-50%);
+              width: 240px; text-align: center; z-index: 6; pointer-events: none;
+            }
+            .gt-car-shadow {
+              position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
+              width: 155px; height: 22px; border-radius: 50%;
+              background: radial-gradient(ellipse at center, rgba(0,0,0,0.82) 0%, transparent 72%);
+            }
+            .gt-brake-glow {
+              position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+              width: 150px; height: 26px; border-radius: 50%;
+              background: radial-gradient(ellipse at center, rgba(255, 30, 35, 0.92) 0%, transparent 72%);
+              opacity: 0.25; transition: opacity 0.15s ease;
+            }
+            .gt-brake-glow.on { opacity: 1; }
+            .gt-car-img {
+              position: relative; width: 175px; max-height: 120px; object-fit: contain;
+              background: transparent !important;
+              filter: drop-shadow(0 10px 14px rgba(0,0,0,0.75)) saturate(1.18);
+              animation: carSway 2.4s ease-in-out infinite, carVibe 0.22s linear infinite;
+            }
+            .gt-car-img.stopped { animation: none; }
+            @keyframes carSway { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+            @keyframes carVibe { 0%, 100% { margin-bottom: 0px; } 50% { margin-bottom: 1px; } }
+
+            .gt-vignette {
+              position: fixed; inset: 0; z-index: 7; pointer-events: none;
+              background: radial-gradient(circle at center, transparent 42%, rgba(6, 9, 17, 0.65) 100%);
+            }
+
+            /* ===== INTERFAZ LUXURY GLASS ===== */
             .dashboard {
-              position: relative; z-index: 10;
-              width: 100%; height: 100%;
-              display: flex; flex-direction: column;
-              padding: 6px 12px 6px; gap: 6px;
+              position: relative; z-index: 10; width: 100%; height: 100%;
+              display: flex; flex-direction: column; padding: 7px 12px 6px; gap: 7px;
             }
 
-            /* Barra Superior */
             .top-bar {
-              height: 34px; background: rgba(10, 15, 26, 0.65);
-              border: 1px solid var(--glass-border); border-radius: 12px;
+              height: 34px; background: rgba(12, 16, 26, 0.58);
+              border: 1px solid rgba(255,255,255,0.14); border-radius: 12px;
               display: flex; justify-content: space-between; align-items: center;
-              padding: 0 14px; backdrop-filter: blur(10px);
+              padding: 0 14px; backdrop-filter: blur(12px);
             }
             .top-left { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 11px; }
-            .top-left svg { width: 12px; height: 12px; fill: var(--accent-red); }
-            .top-left span { color: var(--text-muted); font-size: 10px; font-weight: 500; }
-            .top-center { text-align: center; line-height: 1.1; }
-            .clock-top { font-size: 13px; font-weight: 800; color: #fff; }
+            .top-left span { color: var(--text-muted); font-weight: 500; font-size: 10px; }
+            .top-center { text-align: center; line-height: 1.05; }
+            .clock-top { font-size: 13px; font-weight: 800; }
             .date-top { font-size: 9px; color: var(--text-muted); font-weight: 600; }
-            .top-right { display: flex; align-items: center; gap: 10px; font-size: 11px; }
-            .temp-top { color: #fff; font-weight: 700; }
-            .badge-bt { color: var(--accent-blue); font-weight: 700; cursor: pointer; }
+            .top-right { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; }
+            .bt-pill { color: var(--accent-cyan); background: rgba(0, 210, 255, 0.14); border: 1px solid rgba(0, 210, 255, 0.35); border-radius: 8px; padding: 2px 8px; font-size: 10px; cursor: pointer; }
+            .test-btn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 8px; padding: 2px 8px; font-size: 9px; font-weight: 700; cursor: pointer; }
 
-            /* Grilla Principal */
-            .main-content {
-              flex: 1; display: grid; grid-template-columns: 34% 32% 34%; gap: 10px; min-height: 0;
-            }
+            .main-grid { flex: 1; display: grid; grid-template-columns: 34% 32% 34%; gap: 10px; min-height: 0; }
 
-            /* Cristal Translúcido */
             .glass-card {
-              background: var(--glass-bg);
-              border: 1px solid var(--glass-border);
-              border-radius: 18px;
-              backdrop-filter: blur(16px);
-              box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
-              padding: 14px;
-              display: flex; flex-direction: column; min-height: 0;
+              position: relative; background: var(--glass-bg); border-radius: 18px;
+              backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+              padding: 12px 14px; display: flex; flex-direction: column; min-height: 0;
+              box-shadow: 0 10px 30px rgba(0,0,0,0.45); border: 1.5px solid transparent; background-clip: padding-box;
+            }
+            .glass-card::before {
+              content: ""; position: absolute; inset: -1.5px; border-radius: 19px; z-index: -1;
+              background: linear-gradient(180deg, rgba(255, 46, 56, 0.78) 0%, rgba(255,255,255,0.18) 50%, rgba(0, 210, 255, 0.78) 100%);
             }
 
-            /* Tarjeta Izquierda: Reloj + Clima + Acciones */
-            .panel-left { justify-content: space-between; }
-            .clock-big { font-size: 44px; font-weight: 800; color: #fff; line-height: 1; }
-            .date-big { font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 2px; }
+            .left-card { justify-content: space-between; }
+            .clock-big { font-size: 46px; font-weight: 800; line-height: 0.95; letter-spacing: -1px; }
+            .date-big { font-size: 12px; color: #e2e8f0; font-weight: 500; margin-top: 4px; }
 
-            .weather-subcard {
-              background: rgba(255, 255, 255, 0.05);
-              border: 1px solid rgba(255, 255, 255, 0.08);
-              border-radius: 12px; padding: 6px 12px;
-              display: flex; align-items: center; gap: 10px; margin: 8px 0;
-            }
-            .weather-icon { font-size: 20px; }
-            .weather-city { font-size: 12px; font-weight: 700; }
-            .weather-cond { font-size: 9px; color: var(--text-muted); }
+            .weather-box { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 7px 12px; display: flex; align-items: center; gap: 10px; }
+            .weather-icon { font-size: 22px; }
+            .weather-city { font-size: 13px; font-weight: 700; }
+            .weather-desc { font-size: 10px; color: #cbd5e1; }
 
-            .actions-grid {
-              display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-            }
-            .act-btn {
-              background: rgba(255, 255, 255, 0.06);
-              border: 1px solid rgba(255, 255, 255, 0.1);
-              border-radius: 10px; padding: 7px 8px;
-              display: flex; align-items: center; gap: 6px;
-              color: #fff; font-size: 10px; font-weight: 700; cursor: pointer;
-            }
-            .act-btn:active { background: rgba(255, 255, 255, 0.12); }
-            .act-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
-            .nav-dest { font-size: 9px; color: var(--text-muted); text-align: center; margin-top: 4px; }
+            .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+            .q-btn { background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 8px 9px; color: #fff; display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; cursor: pointer; }
+            .q-btn:active { background: rgba(255,255,255,0.2); transform: scale(0.97); }
+            .q-btn svg { width: 14px; height: 14px; stroke: #fff; fill: none; stroke-width: 2; flex-shrink: 0; }
+            .where-txt { font-size: 10px; color: #cbd5e1; display: flex; align-items: center; gap: 6px; }
 
-            /* Centro: Espacio libre para ver el carro */
-            .panel-center { background: transparent; border: none; box-shadow: none; backdrop-filter: none; }
+            .right-col { display: flex; flex-direction: column; gap: 9px; min-height: 0; }
+            .speed-card { flex: 1.25; justify-content: center; align-items: center; }
+            .speed-row { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+            .side-stat { text-align: center; min-width: 56px; }
+            .side-stat .lbl { font-size: 10px; color: #cbd5e1; }
+            .side-stat .val { font-size: 13px; font-weight: 800; margin-top: 2px; }
 
-            /* Tarjeta Derecha: Velocímetro + Radio */
-            .panel-right { gap: 8px; justify-content: space-between; }
-            .speedo-subcard {
-              flex: 1.2; display: flex; align-items: center; justify-content: space-between;
-              padding: 6px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-            }
-            .speedo-stat { display: flex; flex-direction: column; gap: 1px; }
-            .speedo-stat span:first-child { font-size: 9px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
-            .speedo-stat span:last-child { font-size: 12px; font-weight: 700; color: #fff; }
-
-            .speedo-ring-container {
-              position: relative; width: 90px; height: 90px;
+            .speed-ring {
+              width: 100px; height: 100px; border-radius: 50%;
+              border: 5px solid rgba(255,255,255,0.18);
+              box-shadow: 0 0 18px var(--accent-red-glow), inset 0 0 14px rgba(255, 46, 56, 0.35);
+              border-top-color: var(--accent-red); border-right-color: var(--accent-red);
               display: flex; flex-direction: column; align-items: center; justify-content: center;
+              background: rgba(10, 14, 22, 0.42);
             }
-            .speedo-ring {
-              position: absolute; inset: 0;
-              border: 4px solid rgba(230, 46, 45, 0.15);
-              border-top-color: var(--accent-red);
-              border-right-color: var(--accent-red);
-              border-radius: 50%;
-              transform: rotate(45deg);
-              box-shadow: 0 0 12px var(--accent-red-glow);
-            }
-            .speedo-num { font-size: 26px; font-weight: 900; color: #fff; line-height: 1; }
-            .speedo-unit { font-size: 9px; font-weight: 700; color: var(--accent-red); }
-            .speedo-status { font-size: 9px; color: #22c55e; font-weight: 600; text-align: center; margin-top: 2px; }
+            .speed-num { font-size: 34px; font-weight: 900; line-height: 1; }
+            .speed-unit { font-size: 11px; color: #cbd5e1; font-weight: 600; margin-top: 2px; }
+            .drive-state { font-size: 10px; color: #e2e8f0; margin-top: 6px; font-weight: 600; }
 
-            /* Widget Música / Radio */
-            .music-subcard {
-              flex: 1; display: flex; flex-direction: column; justify-content: space-between;
-              background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.06);
-              border-radius: 12px; padding: 8px 10px;
-            }
-            .music-info-row { display: flex; justify-content: space-between; align-items: center; }
-            .music-title { font-size: 11px; font-weight: 700; }
-            .music-sub { font-size: 9px; color: var(--text-muted); }
-            .music-icon { font-size: 14px; }
-            .music-progress {
-              height: 2px; background: rgba(255, 255, 255, 0.12); border-radius: 1px; margin: 6px 0; overflow: hidden;
-            }
-            .music-bar { width: 38%; height: 100%; background: var(--accent-red); }
-            .music-ctrls { display: flex; justify-content: center; align-items: center; gap: 16px; }
-            .m-btn { background: none; border: none; color: #fff; cursor: pointer; display: flex; align-items: center; }
-            .m-btn svg { width: 14px; height: 14px; fill: currentColor; }
-            .m-play { width: 24px; height: 24px; border-radius: 50%; background: #fff; color: #000; justify-content: center; }
-            .m-play svg { fill: #000; width: 10px; height: 10px; }
+            .music-card { flex: 1.1; justify-content: space-between; }
+            .music-top { display: flex; justify-content: space-between; align-items: center; }
+            .music-title { font-size: 13px; font-weight: 800; }
+            .music-sub { font-size: 10px; color: #cbd5e1; margin-top: 1px; }
+            .radio-badge { width: 32px; height: 32px; border-radius: 8px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); display: flex; align-items: center; justify-content: center; font-size: 15px; cursor: pointer; }
+            .progress-line { height: 2px; background: rgba(255,255,255,0.22); border-radius: 2px; margin: 2px 0; overflow: hidden; }
+            .progress-fill { width: 42%; height: 100%; background: var(--accent-cyan); }
+            .music-ctrls { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+            .media-grp { display: flex; align-items: center; gap: 8px; }
+            .m-btn { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 11px; font-weight: 800; }
+            .m-btn:active { background: rgba(255,255,255,0.3); transform: scale(0.92); }
+            .m-btn.play { width: 32px; height: 32px; background: rgba(255,255,255,0.24); }
+            .m-btn svg { width: 12px; height: 12px; fill: #fff; }
+            .vol-btn { width: 30px; height: 26px; border-radius: 7px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); color: #fff; font-size: 10px; font-weight: 700; cursor: pointer; }
+            .vol-btn:active { background: var(--accent-red); }
 
-            /* Dock Inferior */
             .dock-bar {
-              height: 48px; background: rgba(9, 13, 22, 0.78);
-              border: 1px solid var(--glass-border); border-radius: 14px;
-              display: flex; align-items: center; justify-content: space-between; padding: 0 8px;
-              backdrop-filter: blur(12px);
+              height: 48px; background: rgba(12, 16, 26, 0.72);
+              border: 1px solid rgba(255,255,255,0.14); border-radius: 14px;
+              display: flex; align-items: center; justify-content: space-between; padding: 0 8px; backdrop-filter: blur(12px);
             }
-            .dock-btn {
-              flex: 1; background: transparent; border: none; color: var(--text-main);
-              display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-              height: 40px; border-radius: 8px; font-size: 9px; font-weight: 700; cursor: pointer;
-            }
-            .dock-btn:active { background: rgba(255, 255, 255, 0.08); transform: scale(0.95); }
-            .dock-btn svg { width: 16px; height: 16px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-            .dock-voice {
-              background: linear-gradient(135deg, #f03434, #991b1b) !important;
-              border: 1px solid #ff4d4d !important;
-              box-shadow: 0 0 10px var(--accent-red-glow);
-              border-radius: 10px;
-            }
+            .dock-btn { flex: 1; background: transparent; border: none; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 40px; border-radius: 9px; font-size: 9px; font-weight: 700; cursor: pointer; }
+            .dock-btn:active { background: rgba(255,255,255,0.12); transform: scale(0.95); }
+            .dock-btn svg { width: 17px; height: 17px; stroke: #fff; fill: none; stroke-width: 2; }
+            .dock-voice svg { stroke: var(--accent-red); }
+
+            .modal { position: fixed; inset: 0; background: rgba(4,6,10,0.96); display: none; flex-direction: column; padding: 18px; z-index: 1000; }
+            .modal.open { display: flex; }
+            .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.14); padding-bottom: 10px; }
+            .modal-close { background: var(--accent-red); color: #fff; border: none; border-radius: 10px; padding: 8px 16px; font-weight: 700; cursor: pointer; }
+            .apps-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+            .app-item { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 14px 10px; text-align: center; font-size: 12px; font-weight: 600; cursor: pointer; }
           </style>
           </head>
           <body>
 
-          <div class="road-bg-container">
-            <div class="road-perspective">
-              <div class="road-strip">
-                <div class="road-lines" id="roadLines"></div>
+          <div class="gt-world">
+            <div class="gt-clouds"></div>
+            <div class="gt-hills"></div>
+            <div class="gt-stand-left"></div>
+            <div class="gt-stand-right"></div>
+            <div class="gt-bridge">
+              <span class="gt-logo-tag">GT</span>
+              <span class="gt-logo-txt">GRAN TURISMO</span>
+            </div>
+            <div class="gt-track-wrap">
+              <div class="gt-grass"></div>
+              <div class="gt-track">
+                <div class="gt-curb-left" id="curbL"></div>
+                <div class="gt-curb-right" id="curbR"></div>
+                <div class="gt-lane-lines" id="laneLines"></div>
               </div>
             </div>
-            <div class="car-container">
-              <div class="brake-glow"></div>
-              <div class="tire-spray"></div>
-              <img class="car-img" src="car_bg.png" alt="Mégane II" onerror="this.src='car_bg.jpg';this.onerror=function(){this.style.display='none';};">
+            <div class="gt-car-box">
+              <div class="gt-car-shadow"></div>
+              <div class="gt-brake-glow" id="brakeGlow"></div>
+              <img class="gt-car-img" id="carImg" src="car_bg_transparent.png" alt="Renault Mégane II" onerror="this.src='car_bg.png';this.onerror=function(){this.src='car_bg.jpg';this.onerror=function(){this.style.display='none';};};">
             </div>
-            <canvas class="rain-canvas" id="rainCanvas"></canvas>
           </div>
+          <div class="gt-vignette"></div>
 
           <div class="dashboard">
             <div class="top-bar">
-              <div class="top-left">
-                <svg viewBox="0 0 120 150"><polygon points="60,6 112,75 60,144 8,75"/></svg>
-                MÉGANE II HB <span>• BOGOTÁ • 2.640 m</span>
-              </div>
+              <div class="top-left">📍 MÉGANE II HB <span>• BOGOTÁ • 2.640 m</span></div>
               <div class="top-center">
                 <div class="clock-top" id="clockTop">--:--</div>
                 <div class="date-top" id="dateTop">---</div>
               </div>
               <div class="top-right">
-                <span class="temp-top" id="tempVal">17°C Bogota</span>
-                <span class="badge-bt" id="btBadge" onclick="AndroidCar && AndroidCar.openApp('bluetooth')">BT</span>
+                <span id="tempTop">17°C</span>
+                <button class="test-btn" onclick="runSpeedDemo()">TEST</button>
+                <span class="bt-pill" id="btBadge" onclick="AndroidCar && AndroidCar.openApp('bluetooth')">BT</span>
               </div>
             </div>
 
-            <div class="main-content">
-              <!-- Izquierda: Hora, Clima y Accesos -->
-              <div class="glass-card panel-left">
+            <div class="main-grid">
+              <div class="glass-card left-card">
                 <div>
                   <div class="clock-big" id="clockBig">--:--</div>
                   <div class="date-big" id="dateBig">---</div>
                 </div>
-
-                <div class="weather-subcard">
+                <div class="weather-box">
                   <div class="weather-icon">🌧️</div>
                   <div>
                     <div class="weather-city">Bogotá</div>
-                    <div class="weather-cond">17°C • Lluvia ligera</div>
+                    <div class="weather-desc" id="weatherDesc">17°C • Lluvia ligera</div>
                   </div>
                 </div>
-
-                <div class="actions-grid">
-                  <button class="act-btn" onclick="AndroidCar && AndroidCar.openApp('maps')">
+                <div class="quick-grid">
+                  <button class="q-btn" onclick="AndroidCar && AndroidCar.openApp('maps')">
                     <svg viewBox="0 0 24 24"><path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"/><circle cx="12" cy="10" r="3"/></svg>
                     Navegar
                   </button>
-                  <button class="act-btn" onclick="AndroidCar && AndroidCar.startVoice()">
-                    <svg viewBox="0 0 24 24" style="stroke:#e62e2d"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
-                    Voz
+                  <button class="q-btn" onclick="AndroidCar && AndroidCar.startVoice()">
+                    <svg viewBox="0 0 24 24" style="stroke:#ff2e38"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                    Asistente de Voz
                   </button>
-                  <button class="act-btn" onclick="AndroidCar && AndroidCar.openApp('radio')">
+                  <button class="q-btn" onclick="AndroidCar && AndroidCar.openApp('radio')">
                     <svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><circle cx="9" cy="14" r="2"/></svg>
                     Radio FM
                   </button>
-                  <button class="act-btn" onclick="AndroidCar && AndroidCar.openApp('bluetooth')">
+                  <button class="q-btn" onclick="AndroidCar && AndroidCar.openApp('bluetooth')">
                     <svg viewBox="0 0 24 24"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
-                    Bluetooth
+                    Bluetooth Audio
                   </button>
                 </div>
-
-                <div class="nav-dest">♫ ¿A dónde quieres ir hoy?</div>
+                <div class="where-txt">↱ ¿A dónde quieres ir hoy?</div>
               </div>
 
-              <!-- Centro: Carro -->
-              <div class="panel-center"></div>
+              <div></div>
 
-              <!-- Derecha: Velocímetro y Música -->
-              <div class="glass-card panel-right">
-                <div class="speedo-subcard">
-                  <div class="speedo-stat">
-                    <span>Rumbo</span>
-                    <span id="bearingVal">N • 0°</span>
-                    <span style="margin-top:6px">Altitud</span>
-                    <span>2.640m</span>
+              <div class="right-col">
+                <div class="glass-card speed-card">
+                  <div class="speed-row">
+                    <div class="side-stat">
+                      <div class="lbl">Rumbo</div>
+                      <div class="val" id="bearingVal">N</div>
+                    </div>
+                    <div class="speed-ring">
+                      <div class="speed-num" id="speedVal">0</div>
+                      <div class="speed-unit">km/h</div>
+                    </div>
+                    <div class="side-stat">
+                      <div class="lbl">Altitud</div>
+                      <div class="val" id="altVal">2.640m</div>
+                    </div>
                   </div>
-                  <div class="speedo-ring-container">
-                    <div class="speedo-ring"></div>
-                    <div class="speedo-num" id="speedVal">74</div>
-                    <div class="speedo-unit">km/h</div>
-                  </div>
+                  <div class="drive-state" id="driveState">Vehículo: En espera</div>
                 </div>
-                <div class="speedo-status" id="driveState">Vehículo: En movimiento</div>
 
-                <div class="music-subcard">
-                  <div class="music-info-row">
-                    <div>
+                <div class="glass-card music-card">
+                  <div class="music-top">
+                    <div onclick="AndroidCar && AndroidCar.openApp('spotify')" style="cursor:pointer">
                       <div class="music-title">Radio / Música</div>
                       <div class="music-sub">FM 93.9 - Renault Audio</div>
                     </div>
-                    <div class="music-icon">📻</div>
+                    <div class="radio-badge" onclick="AndroidCar && AndroidCar.openApp('radio')">📻</div>
                   </div>
-                  <div class="music-progress">
-                    <div class="music-bar"></div>
-                  </div>
+                  <div class="progress-line"><div class="progress-fill"></div></div>
                   <div class="music-ctrls">
-                    <button class="m-btn" onclick="sendMedia('anterior')"><svg viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="4" x2="5" y2="20"/></svg></button>
-                    <button class="m-btn m-play" onclick="sendMedia('play')"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></button>
-                    <button class="m-btn" onclick="sendMedia('siguiente')"><svg viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="4" x2="19" y2="20"/></svg></button>
+                    <div class="media-grp">
+                      <button class="vol-btn" onclick="setVol('down')">V-</button>
+                      <button class="vol-btn" onclick="setVol('mute')">🔇</button>
+                      <button class="vol-btn" onclick="setVol('up')">V+</button>
+                    </div>
+                    <div class="media-grp">
+                      <button class="m-btn" onclick="sendMedia('anterior')"><svg viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="4" x2="5" y2="20" stroke="#fff" stroke-width="2"/></svg></button>
+                      <button class="m-btn play" onclick="sendMedia('play')"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></button>
+                      <button class="m-btn" onclick="sendMedia('siguiente')"><svg viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="4" x2="19" y2="20" stroke="#fff" stroke-width="2"/></svg></button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -359,14 +421,14 @@ jobs:
                 Voz
               </button>
               <button class="dock-btn" onclick="AndroidCar && AndroidCar.openApp('radio')">
-                <svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><circle cx="9" cy="14" r="2"/><line x1="14" y1="12" x2="18" y2="12"/><line x1="6" y1="8" x2="16" y2="4"/></svg>
+                <svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><circle cx="9" cy="14" r="2"/></svg>
                 Radio
               </button>
               <button class="dock-btn" onclick="AndroidCar && AndroidCar.openApp('bluetooth')">
                 <svg viewBox="0 0 24 24"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
                 BT
               </button>
-              <button class="dock-btn" onclick="AndroidCar && AndroidCar.openApp('phone')">
+              <button class="dock-btn" onclick="AndroidCar && AndroidCar.callDialer()">
                 <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                 Teléfono
               </button>
@@ -389,93 +451,150 @@ jobs:
             </div>
           </div>
 
+          <div class="modal" id="appsModal">
+            <div class="modal-head">
+              <h3>Aplicaciones instaladas</h3>
+              <button class="modal-close" onclick="closeAppsModal()">Cerrar</button>
+            </div>
+            <div class="apps-grid" id="appsGrid"></div>
+          </div>
+
           <script>
-            let lastKmh = 74;
+            let lastKmh = 0;
+            let brakeTimer = null;
+            let demoRunning = false;
             let weatherLoaded = false;
-
-            const rainCanvas = document.getElementById('rainCanvas');
-            const rctx = rainCanvas.getContext('2d');
-            let rainDrops = [];
-
-            function resizeRain() {
-              rainCanvas.width = window.innerWidth;
-              rainCanvas.height = window.innerHeight;
-            }
-            window.addEventListener('resize', resizeRain);
-            resizeRain();
-
-            for (let i = 0; i < 60; i++) {
-              rainDrops.push({
-                x: Math.random() * window.innerWidth,
-                y: Math.random() * window.innerHeight,
-                len: 10 + Math.random() * 14,
-                spd: 5.0 + Math.random() * 5.0,
-                alpha: 0.18 + Math.random() * 0.25
-              });
-            }
-
-            function drawRain() {
-              rctx.clearRect(0, 0, rainCanvas.width, rainCanvas.height);
-              rctx.lineWidth = 1.1;
-              for (let i = 0; i < rainDrops.length; i++) {
-                const d = rainDrops[i];
-                rctx.strokeStyle = `rgba(185, 220, 255, ${d.alpha})`;
-                rctx.beginPath();
-                rctx.moveTo(d.x, d.y);
-                rctx.lineTo(d.x - 1.2, d.y + d.len);
-                rctx.stroke();
-
-                d.y += d.spd;
-                d.x -= 0.6;
-                if (d.y > rainCanvas.height) { d.y = -d.len; d.x = Math.random() * rainCanvas.width; }
-              }
-              requestAnimationFrame(drawRain);
-            }
-            drawRain();
 
             function updateClock() {
               const now = new Date();
-              const hours = now.getHours();
-              const mins = String(now.getMinutes()).padStart(2, '0');
-              const h12 = hours % 12 || 12;
-              const ampm = hours >= 12 ? 'PM' : 'AM';
-              document.getElementById('clockTop').textContent = `${h12}:${mins} ${ampm}`;
-              document.getElementById('clockBig').textContent = `${String(hours).padStart(2, '0')}:${mins}`;
-              const opt = { weekday: 'long', day: 'numeric', month: 'long' };
-              const dateStr = now.toLocaleDateString('es-CO', opt);
+              const h = now.getHours();
+              const m = String(now.getMinutes()).padStart(2, '0');
+              const h12 = h % 12 || 12;
+              const ampm = h >= 12 ? 'PM' : 'AM';
+              document.getElementById('clockTop').textContent = `${h12}:${m} ${ampm}`;
+              document.getElementById('clockBig').textContent = `${String(h).padStart(2, '0')}:${m}`;
               document.getElementById('dateTop').textContent = now.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' });
-              document.getElementById('dateBig').textContent = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+              const dBig = now.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+              document.getElementById('dateBig').textContent = dBig.charAt(0).toUpperCase() + dBig.slice(1);
             }
             updateClock();
             setInterval(updateClock, 15000);
 
+            function fetchWeather(lat, lon) {
+              if (weatherLoaded) return;
+              fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`)
+                .then(r => r.json())
+                .then(d => {
+                  if (d && d.current_weather) {
+                    weatherLoaded = true;
+                    const t = Math.round(d.current_weather.temperature);
+                    document.getElementById('tempTop').textContent = `${t}°C`;
+                    document.getElementById('weatherDesc').textContent = `${t}°C • Bogotá en vivo`;
+                  }
+                }).catch(() => {});
+            }
+            fetchWeather(4.6097, -74.0817);
+
+            function applySpeed(kmh) {
+              const spd = kmh < 3 ? 0 : Math.round(kmh);
+              document.getElementById('speedVal').textContent = spd;
+
+              const curbL = document.getElementById('curbL');
+              const curbR = document.getElementById('curbR');
+              const lines = document.getElementById('laneLines');
+              const car = document.getElementById('carImg');
+              const brake = document.getElementById('brakeGlow');
+              const state = document.getElementById('driveState');
+
+              if (lastKmh - spd >= 6) {
+                brake.classList.add('on');
+                clearTimeout(brakeTimer);
+                brakeTimer = setTimeout(() => brake.classList.remove('on'), 650);
+              }
+              lastKmh = spd;
+
+              if (spd >= 3) {
+                const dur = Math.max(0.14, 1.05 - (spd / 125)).toFixed(2) + 's';
+                curbL.style.animationDuration = dur;
+                curbR.style.animationDuration = dur;
+                lines.style.animationDuration = dur;
+                curbL.style.animationPlayState = 'running';
+                curbR.style.animationPlayState = 'running';
+                lines.style.animationPlayState = 'running';
+                car.classList.remove('stopped');
+                state.textContent = 'Vehículo: En movimiento';
+              } else {
+                curbL.style.animationPlayState = 'paused';
+                curbR.style.animationPlayState = 'paused';
+                lines.style.animationPlayState = 'paused';
+                car.classList.add('stopped');
+                state.textContent = 'Vehículo: Detenido';
+              }
+            }
+
+            applySpeed(74);
+
+            function runSpeedDemo() {
+              if (demoRunning) return;
+              demoRunning = true;
+              [20, 45, 74, 108, 132, 95, 58, 22, 0].forEach((s, i) => {
+                setTimeout(() => {
+                  applySpeed(s);
+                  if (i === 8) demoRunning = false;
+                }, i * 420);
+              });
+            }
+
             window.updateTelemetry = function(kmh, alt, bearing, lat, lon) {
-              lastKmh = Math.round(kmh);
-              document.getElementById('speedVal').textContent = lastKmh;
+              if (!demoRunning) applySpeed(kmh);
+              if (alt > 0) document.getElementById('altVal').textContent = `${Math.round(alt)}m`;
               if (bearing >= 0) {
                 let dir = 'N';
                 if (bearing >= 45 && bearing < 135) dir = 'E';
                 else if (bearing >= 135 && bearing < 225) dir = 'S';
                 else if (bearing >= 225 && bearing < 315) dir = 'O';
-                document.getElementById('bearingVal').textContent = `${dir} • ${Math.round(bearing)}°`;
+                document.getElementById('bearingVal').textContent = dir;
               }
-              const lines = document.getElementById('roadLines');
-              const state = document.getElementById('driveState');
-              if (lastKmh >= 3) {
-                state.textContent = 'Vehículo: En movimiento';
-                lines.style.animationPlayState = 'running';
-                lines.style.animationDuration = Math.max(0.18, 1.2 - (lastKmh / 90)) + 's';
-              } else {
-                state.textContent = 'Vehículo: Detenido';
-                lines.style.animationPlayState = 'paused';
-              }
+              if (!weatherLoaded) fetchWeather(lat, lon);
+            };
+
+            window.updateBtStatus = function(connected, label) {
+              const b = document.getElementById('btBadge');
+              if (b) b.textContent = label || (connected ? 'BT OK' : 'BT');
+            };
+
+            window.onVoiceState = function(state, message) {
+              const st = document.getElementById('driveState');
+              if (st) st.textContent = message || (lastKmh >= 3 ? 'Vehículo: En movimiento' : 'Vehículo: Detenido');
             };
 
             function sendMedia(action) {
-              if (window.AndroidCar && AndroidCar.sendMediaKey) {
-                AndroidCar.sendMediaKey(action);
-              }
+              if (window.AndroidCar && AndroidCar.sendMediaKey) AndroidCar.sendMediaKey(action);
             }
+
+            function setVol(action) {
+              if (window.AndroidCar && AndroidCar.adjustVolume) AndroidCar.adjustVolume(action);
+            }
+
+            function openAppsModal() {
+              const modal = document.getElementById('appsModal');
+              const grid = document.getElementById('appsGrid');
+              grid.innerHTML = '';
+              if (window.AndroidCar && AndroidCar.getInstalledApps) {
+                try {
+                  const apps = JSON.parse(AndroidCar.getInstalledApps());
+                  apps.forEach(app => {
+                    const btn = document.createElement('div');
+                    btn.className = 'app-item';
+                    btn.textContent = app.name;
+                    btn.onclick = () => { closeAppsModal(); AndroidCar.launchPackage(app.pkg); };
+                    grid.appendChild(btn);
+                  });
+                } catch (e) {}
+              }
+              modal.classList.add('open');
+            }
+            function closeAppsModal() { document.getElementById('appsModal').classList.remove('open'); }
           </script>
           </body>
           </html>
