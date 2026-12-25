@@ -19,13 +19,10 @@ jobs:
 
       - name: Remove black background from car image automatically
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
           python3 - << 'PY'
           import os
-          try:
-              from PIL import Image
-          except ImportError:
-              os.system("pip install pillow -q")
-              from PIL import Image
+          from PIL import Image
 
           src = None
           for p in ["app/src/main/assets/car_bg.png", "app/src/main/assets/car_bg.jpg"]:
@@ -38,7 +35,6 @@ jobs:
               data = img.getdata()
               new_data = []
               for r, g, b, a in data:
-                  # Convierte píxeles negros / casi negros en transparentes
                   if r < 28 and g < 28 and b < 28:
                       new_data.append((r, g, b, 0))
                   else:
