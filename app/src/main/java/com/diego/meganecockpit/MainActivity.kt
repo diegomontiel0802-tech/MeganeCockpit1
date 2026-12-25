@@ -252,15 +252,15 @@ class MainActivity : AppCompatActivity(), LocationListener {
                     }
                 }
             }
-            cmd.contains("subir volumen") || cmd.contains("sube el volumen") -> {
+            cmd.contains("subir volumen") || cmd.contains("sube el volumen") || cmd.contains("más volumen") || cmd.contains("mas volumen") -> {
                 audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
                 notifyVoice("done", "Volumen +")
             }
-            cmd.contains("bajar volumen") || cmd.contains("baja el volumen") -> {
+            cmd.contains("bajar volumen") || cmd.contains("baja el volumen") || cmd.contains("menos volumen") -> {
                 audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
                 notifyVoice("done", "Volumen -")
             }
-            cmd.contains("silencio") || cmd.contains("mute") -> {
+            cmd.contains("silencio") || cmd.contains("mute") || cmd.contains("callar") -> {
                 audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, AudioManager.FLAG_SHOW_UI)
                 notifyVoice("done", "Silencio")
             }
@@ -282,7 +282,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
                 sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
                 notifyVoice("done", "Reproduciendo")
             }
-            cmd.contains("siguiente") -> {
+            cmd.contains("siguiente") || cmd.contains("cambiar emisora") || cmd.contains("otra emisora") -> {
                 sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
                 notifyVoice("done", "Siguiente")
             }
@@ -307,7 +307,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
                 notifyVoice("done", "Abriendo WhatsApp")
             }
             cmd.contains("teléfono") || cmd.contains("telefono") || cmd.contains("llamar") -> {
-                launchByKeywords(listOf("dialer", "phone", "telecom"))
+                openDialer()
                 notifyVoice("done", "Abriendo Teléfono")
             }
             cmd.contains("bluetooth") -> {
@@ -335,6 +335,17 @@ class MainActivity : AppCompatActivity(), LocationListener {
         val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+    }
+
+    private fun openDialer() {
+        try {
+            val intent = Intent(Intent.ACTION_DIAL).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
+            launchByKeywords(listOf("dialer", "phone", "telecom"))
+        }
     }
 
     private fun navigateMaps(destination: String) {
@@ -418,13 +429,41 @@ class MainActivity : AppCompatActivity(), LocationListener {
                 when (name.lowercase()) {
                     "radio" -> launchByKeywords(listOf("radio", "fmradio", "fmr"))
                     "bluetooth" -> launchBluetoothApp()
-                    "phone" -> launchByKeywords(listOf("dialer", "phone", "telecom"))
+                    "phone" -> openDialer()
                     "spotify" -> launchByKeywords(listOf("spotify"))
                     "youtube" -> launchByKeywords(listOf("youtube"))
                     "whatsapp" -> launchByKeywords(listOf("whatsapp"))
                     "maps" -> toggleMapsSplitScreen()
                 }
             }
+        }
+
+        @JavascriptInterface
+        fun sendMediaKey(action: String) {
+            runOnUiThread {
+                when (action.lowercase()) {
+                    "play", "pause" -> this@MainActivity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                    "siguiente", "next" -> this@MainActivity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
+                    "anterior", "prev" -> this@MainActivity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun adjustVolume(action: String) {
+            runOnUiThread {
+                val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                when (action.lowercase()) {
+                    "up" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+                    "down" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+                    "mute" -> audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, AudioManager.FLAG_SHOW_UI)
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun callDialer() {
+            runOnUiThread { openDialer() }
         }
 
         @JavascriptInterface
