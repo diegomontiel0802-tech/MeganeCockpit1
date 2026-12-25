@@ -357,7 +357,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
             }
             val intent = Intent(Intent.ACTION_VIEW, uri).apply {
                 setPackage("com.google.android.apps.maps")
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
             startActivity(intent)
         } catch (_: Exception) {
@@ -393,32 +393,19 @@ class MainActivity : AppCompatActivity(), LocationListener {
         @JavascriptInterface
         fun toggleMapsSplitScreen() {
             runOnUiThread {
-                val isInSplit = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    isInMultiWindowMode
-                } else {
-                    false
+                val mapPackages = listOf(
+                    "com.google.android.apps.maps",
+                    "com.google.android.apps.mapslite",
+                    "com.waze"
+                )
+                val launched = mapPackages.firstNotNullOfOrNull { pkg ->
+                    packageManager.getLaunchIntentForPackage(pkg)
                 }
-
-                if (isInSplit) {
-                    val selfIntent = Intent(this@MainActivity, MainActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                    }
-                    startActivity(selfIntent)
+                if (launched != null) {
+                    launched.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    startActivity(launched)
                 } else {
-                    val mapPackages = listOf(
-                        "com.google.android.apps.maps",
-                        "com.google.android.apps.mapslite",
-                        "com.waze"
-                    )
-                    val launched = mapPackages.firstNotNullOfOrNull { pkg ->
-                        packageManager.getLaunchIntentForPackage(pkg)
-                    }
-                    if (launched != null) {
-                        launched.flags = Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or Intent.FLAG_ACTIVITY_NEW_TASK
-                        startActivity(launched)
-                    } else {
-                        launchByKeywords(listOf("maps", "waze", "navigation"))
-                    }
+                    launchByKeywords(listOf("maps", "waze", "navigation"))
                 }
             }
         }
