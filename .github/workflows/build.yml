@@ -59,12 +59,12 @@ jobs:
           <style>
             :root {
               --bg-dark: #060911;
-              --glass-bg: rgba(18, 24, 36, 0.56);
+              --glass-bg: rgba(14, 18, 28, 0.36);
               --accent-red: #ff2e38;
               --accent-red-glow: rgba(255, 46, 56, 0.55);
               --accent-cyan: #00d2ff;
               --text-main: #ffffff;
-              --text-muted: #b0b8c9;
+              --text-muted: #cbd5e1;
               --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             }
 
@@ -77,106 +77,62 @@ jobs:
               color: var(--text-main);
             }
 
-            /* ===== ESCENA GRAN TURISMO ANIMADA ===== */
+            /* ===== FONDO REALISTA GRAN TURISMO ===== */
             .gt-world {
               position: fixed; inset: 0; z-index: 1; overflow: hidden;
-              background: linear-gradient(180deg, #5c7696 0%, #8e9fb2 26%, #c8b6a6 40%, #4b5a69 44%, #1f242c 100%);
-            }
-            .gt-clouds {
-              position: absolute; top: 0; left: -20%; width: 140%; height: 42%;
               background:
-                radial-gradient(ellipse 260px 55px at 22% 45%, rgba(255,255,255,0.45) 0%, transparent 70%),
-                radial-gradient(ellipse 320px 65px at 58% 35%, rgba(255,245,235,0.42) 0%, transparent 70%),
-                radial-gradient(ellipse 240px 50px at 84% 52%, rgba(255,255,255,0.38) 0%, transparent 70%);
-              animation: cloudDrift 28s linear infinite;
-            }
-            @keyframes cloudDrift { from { transform: translateX(0); } to { transform: translateX(-8%); } }
-
-            .gt-hills {
-              position: absolute; top: 24%; left: 0; right: 0; height: 19%;
-              background:
-                radial-gradient(ellipse 38% 100% at 15% 100%, #3d4f3d 0%, transparent 72%),
-                radial-gradient(ellipse 45% 95% at 50% 100%, #334436 0%, transparent 72%),
-                radial-gradient(ellipse 40% 100% at 85% 100%, #2d3c31 0%, transparent 72%);
+                url('gt_bg.jpg') center center / cover no-repeat,
+                url('gt_bg.png') center center / cover no-repeat,
+                linear-gradient(180deg, #4b6584 0%, #7c93aa 28%, #c7b198 42%, #2c3e2e 45%, #1e242b 100%);
             }
 
-            .gt-stand-left, .gt-stand-right {
-              position: absolute; top: 32%; width: 28%; height: 12%;
-              background: repeating-linear-gradient(
-                180deg,
-                rgba(195, 70, 60, 0.55) 0px, rgba(195, 70, 60, 0.55) 3px,
-                rgba(220, 220, 220, 0.4) 3px, rgba(220, 220, 220, 0.4) 6px
-              );
-              filter: blur(0.6px); opacity: 0.72;
-            }
-            .gt-stand-left { left: 0; transform: skewX(-18deg); border-right: 4px solid #333; }
-            .gt-stand-right { right: 0; transform: skewX(18deg); border-left: 4px solid #333; }
-
-            .gt-bridge {
-              position: absolute; top: 31%; left: 50%; transform: translateX(-50%);
-              width: 340px; max-width: 44vw; height: 32px;
-              background: linear-gradient(180deg, #1b222e 0%, #0f141d 100%);
-              border: 1px solid rgba(255,255,255,0.22); border-radius: 3px;
-              box-shadow: 0 6px 18px rgba(0,0,0,0.45);
-              display: flex; align-items: center; justify-content: center; gap: 10px; z-index: 2;
-            }
-            .gt-bridge::before, .gt-bridge::after {
-              content: ""; position: absolute; top: 30px; width: 10px; height: 52px;
-              background: linear-gradient(90deg, #2d3440, #161b22);
-            }
-            .gt-bridge::before { left: 10px; }
-            .gt-bridge::after { right: 10px; }
-            .gt-logo-txt { font-size: 13px; font-weight: 900; font-style: italic; letter-spacing: 2px; color: #f8fafc; }
-            .gt-logo-tag { font-size: 11px; font-weight: 900; color: #ff2e38; background: #fff; padding: 1px 5px; border-radius: 2px; font-style: italic; }
-
+            /* Pista translúcida animada (pianos + líneas que se mueven con GPS) */
             .gt-track-wrap {
-              position: absolute; bottom: 0; left: 0; right: 0; height: 60%;
-              perspective: 180px; overflow: hidden; z-index: 3;
+              position: absolute; bottom: 0; left: 0; right: 0; height: 54%;
+              perspective: 190px; overflow: hidden; z-index: 2; pointer-events: none;
             }
-            .gt-grass { position: absolute; inset: 0; background: linear-gradient(180deg, #32432e 0%, #243321 55%, #162015 100%); }
             .gt-track {
-              position: absolute; bottom: -10%; left: 50%; width: 820px; height: 145%;
-              transform: translateX(-50%) rotateX(62deg); transform-origin: bottom center;
-              background: linear-gradient(90deg, #22262e 0%, #2d323b 12%, #353b45 50%, #2d323b 88%, #22262e 100%);
-              box-shadow: inset 0 0 60px rgba(0,0,0,0.45); overflow: hidden;
+              position: absolute; bottom: -8%; left: 50%; width: 760px; height: 145%;
+              transform: translateX(-50%) rotateX(63deg); transform-origin: bottom center;
+              overflow: hidden;
             }
             .gt-curb-left, .gt-curb-right {
-              position: absolute; top: -100%; bottom: 0; width: 34px;
-              background-image: repeating-linear-gradient(to bottom, #e62e2d 0px, #e62e2d 42px, #f8fafc 42px, #f8fafc 84px);
-              animation: trackScroll 0.6s linear infinite; animation-play-state: running;
+              position: absolute; top: -100%; bottom: 0; width: 28px;
+              background-image: repeating-linear-gradient(to bottom, rgba(230,46,45,0.78) 0px, rgba(230,46,45,0.78) 42px, rgba(248,250,252,0.78) 42px, rgba(248,250,252,0.78) 84px);
+              animation: trackScroll 0.6s linear infinite; animation-play-state: paused;
             }
-            .gt-curb-left { left: 0; border-right: 4px solid rgba(255,255,255,0.85); }
-            .gt-curb-right { right: 0; border-left: 4px solid rgba(255,255,255,0.85); }
+            .gt-curb-left { left: 0; border-right: 3px solid rgba(255,255,255,0.7); }
+            .gt-curb-right { right: 0; border-left: 3px solid rgba(255,255,255,0.7); }
 
             .gt-lane-lines {
-              position: absolute; top: -100%; bottom: 0; left: 50%; width: 6px; transform: translateX(-50%);
-              background-image: repeating-linear-gradient(to bottom, rgba(255,255,255,0.75) 0px, rgba(255,255,255,0.75) 48px, transparent 48px, transparent 96px);
-              animation: laneScroll 0.6s linear infinite; animation-play-state: running;
+              position: absolute; top: -100%; bottom: 0; left: 50%; width: 5px; transform: translateX(-50%);
+              background-image: repeating-linear-gradient(to bottom, rgba(255,255,255,0.68) 0px, rgba(255,255,255,0.68) 46px, transparent 46px, transparent 92px);
+              animation: laneScroll 0.6s linear infinite; animation-play-state: paused;
             }
             @keyframes trackScroll { from { transform: translateY(0); } to { transform: translateY(84px); } }
-            @keyframes laneScroll { from { transform: translateX(-50%) translateY(0); } to { transform: translateX(-50%) translateY(96px); } }
+            @keyframes laneScroll { from { transform: translateX(-50%) translateY(0); } to { transform: translateX(-50%) translateY(92px); } }
 
-            /* Mégane II sin fondo negro */
+            /* Mégane II en el centro */
             .gt-car-box {
-              position: absolute; bottom: 13%; left: 50%; transform: translateX(-50%);
-              width: 240px; text-align: center; z-index: 6; pointer-events: none;
+              position: absolute; bottom: 11%; left: 50%; transform: translateX(-50%);
+              width: 260px; text-align: center; z-index: 6; pointer-events: none;
             }
             .gt-car-shadow {
-              position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
-              width: 155px; height: 22px; border-radius: 50%;
-              background: radial-gradient(ellipse at center, rgba(0,0,0,0.82) 0%, transparent 72%);
+              position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
+              width: 175px; height: 24px; border-radius: 50%;
+              background: radial-gradient(ellipse at center, rgba(0,0,0,0.85) 0%, transparent 72%);
             }
             .gt-brake-glow {
-              position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
-              width: 150px; height: 26px; border-radius: 50%;
+              position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+              width: 165px; height: 28px; border-radius: 50%;
               background: radial-gradient(ellipse at center, rgba(255, 30, 35, 0.92) 0%, transparent 72%);
               opacity: 0.25; transition: opacity 0.15s ease;
             }
             .gt-brake-glow.on { opacity: 1; }
             .gt-car-img {
-              position: relative; width: 175px; max-height: 120px; object-fit: contain;
+              position: relative; width: 205px; max-height: 145px; object-fit: contain;
               background: transparent !important;
-              filter: drop-shadow(0 10px 14px rgba(0,0,0,0.75)) saturate(1.18);
+              filter: drop-shadow(0 10px 16px rgba(0,0,0,0.75)) saturate(1.18);
               animation: carSway 2.4s ease-in-out infinite, carVibe 0.22s linear infinite;
             }
             .gt-car-img.stopped { animation: none; }
@@ -185,18 +141,18 @@ jobs:
 
             .gt-vignette {
               position: fixed; inset: 0; z-index: 7; pointer-events: none;
-              background: radial-gradient(circle at center, transparent 42%, rgba(6, 9, 17, 0.65) 100%);
+              background: radial-gradient(circle at center, transparent 48%, rgba(6, 9, 17, 0.55) 100%);
             }
 
-            /* ===== INTERFAZ LUXURY GLASS ===== */
+            /* ===== INTERFAZ LUXURY GLASS REAL ===== */
             .dashboard {
               position: relative; z-index: 10; width: 100%; height: 100%;
               display: flex; flex-direction: column; padding: 7px 12px 6px; gap: 7px;
             }
 
             .top-bar {
-              height: 34px; background: rgba(12, 16, 26, 0.58);
-              border: 1px solid rgba(255,255,255,0.14); border-radius: 12px;
+              height: 34px; background: rgba(12, 16, 26, 0.52);
+              border: 1px solid rgba(255,255,255,0.18); border-radius: 12px;
               display: flex; justify-content: space-between; align-items: center;
               padding: 0 14px; backdrop-filter: blur(12px);
             }
@@ -207,74 +163,82 @@ jobs:
             .date-top { font-size: 9px; color: var(--text-muted); font-weight: 600; }
             .top-right { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; }
             .bt-pill { color: var(--accent-cyan); background: rgba(0, 210, 255, 0.14); border: 1px solid rgba(0, 210, 255, 0.35); border-radius: 8px; padding: 2px 8px; font-size: 10px; cursor: pointer; }
-            .test-btn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 8px; padding: 2px 8px; font-size: 9px; font-weight: 700; cursor: pointer; }
+            .test-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22); color: #fff; border-radius: 8px; padding: 2px 8px; font-size: 9px; font-weight: 700; cursor: pointer; }
 
-            .main-grid { flex: 1; display: grid; grid-template-columns: 34% 32% 34%; gap: 10px; min-height: 0; }
+            .main-grid { flex: 1; display: grid; grid-template-columns: 33% 34% 33%; gap: 10px; min-height: 0; }
 
+            /* Tarjeta de cristal real con borde rojo arriba y cian abajo */
             .glass-card {
-              position: relative; background: var(--glass-bg); border-radius: 18px;
-              backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-              padding: 12px 14px; display: flex; flex-direction: column; min-height: 0;
-              box-shadow: 0 10px 30px rgba(0,0,0,0.45); border: 1.5px solid transparent; background-clip: padding-box;
-            }
-            .glass-card::before {
-              content: ""; position: absolute; inset: -1.5px; border-radius: 19px; z-index: -1;
-              background: linear-gradient(180deg, rgba(255, 46, 56, 0.78) 0%, rgba(255,255,255,0.18) 50%, rgba(0, 210, 255, 0.78) 100%);
+              position: relative;
+              background: var(--glass-bg);
+              border-radius: 18px;
+              backdrop-filter: blur(12px);
+              -webkit-backdrop-filter: blur(12px);
+              padding: 12px 14px;
+              display: flex; flex-direction: column; min-height: 0;
+              box-shadow:
+                0 10px 28px rgba(0,0,0,0.42),
+                inset 0 1px 0 rgba(255, 46, 56, 0.65),
+                inset 0 -1px 0 rgba(0, 210, 255, 0.65);
+              border-top: 2px solid rgba(255, 46, 56, 0.85);
+              border-bottom: 2px solid rgba(0, 210, 255, 0.85);
+              border-left: 1px solid rgba(255, 255, 255, 0.22);
+              border-right: 1px solid rgba(255, 255, 255, 0.22);
             }
 
             .left-card { justify-content: space-between; }
-            .clock-big { font-size: 46px; font-weight: 800; line-height: 0.95; letter-spacing: -1px; }
-            .date-big { font-size: 12px; color: #e2e8f0; font-weight: 500; margin-top: 4px; }
+            .clock-big { font-size: 46px; font-weight: 800; line-height: 0.95; letter-spacing: -1px; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+            .date-big { font-size: 12px; color: #f1f5f9; font-weight: 500; margin-top: 4px; text-shadow: 0 1px 6px rgba(0,0,0,0.5); }
 
-            .weather-box { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 7px 12px; display: flex; align-items: center; gap: 10px; }
+            .weather-box { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); border-radius: 12px; padding: 7px 12px; display: flex; align-items: center; gap: 10px; }
             .weather-icon { font-size: 22px; }
             .weather-city { font-size: 13px; font-weight: 700; }
-            .weather-desc { font-size: 10px; color: #cbd5e1; }
+            .weather-desc { font-size: 10px; color: #e2e8f0; }
 
             .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-            .q-btn { background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 8px 9px; color: #fff; display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; cursor: pointer; }
-            .q-btn:active { background: rgba(255,255,255,0.2); transform: scale(0.97); }
+            .q-btn { background: rgba(255,255,255,0.11); border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; padding: 8px 9px; color: #fff; display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; cursor: pointer; }
+            .q-btn:active { background: rgba(255,255,255,0.24); transform: scale(0.97); }
             .q-btn svg { width: 14px; height: 14px; stroke: #fff; fill: none; stroke-width: 2; flex-shrink: 0; }
-            .where-txt { font-size: 10px; color: #cbd5e1; display: flex; align-items: center; gap: 6px; }
+            .where-txt { font-size: 10px; color: #e2e8f0; display: flex; align-items: center; gap: 6px; }
 
             .right-col { display: flex; flex-direction: column; gap: 9px; min-height: 0; }
             .speed-card { flex: 1.25; justify-content: center; align-items: center; }
             .speed-row { width: 100%; display: flex; align-items: center; justify-content: space-between; }
             .side-stat { text-align: center; min-width: 56px; }
-            .side-stat .lbl { font-size: 10px; color: #cbd5e1; }
+            .side-stat .lbl { font-size: 10px; color: #e2e8f0; }
             .side-stat .val { font-size: 13px; font-weight: 800; margin-top: 2px; }
 
             .speed-ring {
               width: 100px; height: 100px; border-radius: 50%;
-              border: 5px solid rgba(255,255,255,0.18);
+              border: 5px solid rgba(255,255,255,0.2);
               box-shadow: 0 0 18px var(--accent-red-glow), inset 0 0 14px rgba(255, 46, 56, 0.35);
               border-top-color: var(--accent-red); border-right-color: var(--accent-red);
               display: flex; flex-direction: column; align-items: center; justify-content: center;
-              background: rgba(10, 14, 22, 0.42);
+              background: rgba(10, 14, 22, 0.45);
             }
             .speed-num { font-size: 34px; font-weight: 900; line-height: 1; }
-            .speed-unit { font-size: 11px; color: #cbd5e1; font-weight: 600; margin-top: 2px; }
-            .drive-state { font-size: 10px; color: #e2e8f0; margin-top: 6px; font-weight: 600; }
+            .speed-unit { font-size: 11px; color: #e2e8f0; font-weight: 600; margin-top: 2px; }
+            .drive-state { font-size: 10px; color: #f1f5f9; margin-top: 6px; font-weight: 600; }
 
             .music-card { flex: 1.1; justify-content: space-between; }
             .music-top { display: flex; justify-content: space-between; align-items: center; }
             .music-title { font-size: 13px; font-weight: 800; }
-            .music-sub { font-size: 10px; color: #cbd5e1; margin-top: 1px; }
-            .radio-badge { width: 32px; height: 32px; border-radius: 8px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); display: flex; align-items: center; justify-content: center; font-size: 15px; cursor: pointer; }
+            .music-sub { font-size: 10px; color: #e2e8f0; margin-top: 1px; }
+            .radio-badge { width: 32px; height: 32px; border-radius: 8px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.25); display: flex; align-items: center; justify-content: center; font-size: 15px; cursor: pointer; }
             .progress-line { height: 2px; background: rgba(255,255,255,0.22); border-radius: 2px; margin: 2px 0; overflow: hidden; }
             .progress-fill { width: 42%; height: 100%; background: var(--accent-cyan); }
             .music-ctrls { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-            .media-grp { display: flex; align-items: center; gap: 8px; }
-            .m-btn { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 11px; font-weight: 800; }
-            .m-btn:active { background: rgba(255,255,255,0.3); transform: scale(0.92); }
-            .m-btn.play { width: 32px; height: 32px; background: rgba(255,255,255,0.24); }
+            .media-grp { display: flex; align-items: center; gap: 7px; }
+            .m-btn { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.24); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 11px; font-weight: 800; }
+            .m-btn:active { background: rgba(255,255,255,0.32); transform: scale(0.92); }
+            .m-btn.play { width: 32px; height: 32px; background: rgba(255,255,255,0.26); }
             .m-btn svg { width: 12px; height: 12px; fill: #fff; }
-            .vol-btn { width: 30px; height: 26px; border-radius: 7px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); color: #fff; font-size: 10px; font-weight: 700; cursor: pointer; }
+            .vol-btn { width: 30px; height: 26px; border-radius: 7px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); color: #fff; font-size: 10px; font-weight: 700; cursor: pointer; }
             .vol-btn:active { background: var(--accent-red); }
 
             .dock-bar {
-              height: 48px; background: rgba(12, 16, 26, 0.72);
-              border: 1px solid rgba(255,255,255,0.14); border-radius: 14px;
+              height: 48px; background: rgba(12, 16, 26, 0.65);
+              border: 1px solid rgba(255,255,255,0.16); border-radius: 14px;
               display: flex; align-items: center; justify-content: space-between; padding: 0 8px; backdrop-filter: blur(12px);
             }
             .dock-btn { flex: 1; background: transparent; border: none; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 40px; border-radius: 9px; font-size: 9px; font-weight: 700; cursor: pointer; }
@@ -293,16 +257,7 @@ jobs:
           <body>
 
           <div class="gt-world">
-            <div class="gt-clouds"></div>
-            <div class="gt-hills"></div>
-            <div class="gt-stand-left"></div>
-            <div class="gt-stand-right"></div>
-            <div class="gt-bridge">
-              <span class="gt-logo-tag">GT</span>
-              <span class="gt-logo-txt">GRAN TURISMO</span>
-            </div>
             <div class="gt-track-wrap">
-              <div class="gt-grass"></div>
               <div class="gt-track">
                 <div class="gt-curb-left" id="curbL"></div>
                 <div class="gt-curb-right" id="curbR"></div>
@@ -341,7 +296,7 @@ jobs:
                   <div class="weather-icon">🌧️</div>
                   <div>
                     <div class="weather-city">Bogotá</div>
-                    <div class="weather-desc" id="weatherDesc">17°C • Lluvia ligera</div>
+                    <div class="weather-desc" id="weatherDesc">17°C • Bogotá en vivo</div>
                   </div>
                 </div>
                 <div class="quick-grid">
@@ -383,7 +338,7 @@ jobs:
                       <div class="val" id="altVal">2.640m</div>
                     </div>
                   </div>
-                  <div class="drive-state" id="driveState">Vehículo: En espera</div>
+                  <div class="drive-state" id="driveState">Vehículo: Detenido</div>
                 </div>
 
                 <div class="glass-card music-card">
@@ -528,7 +483,7 @@ jobs:
               }
             }
 
-            applySpeed(74);
+            applySpeed(0);
 
             function runSpeedDemo() {
               if (demoRunning) return;
