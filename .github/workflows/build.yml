@@ -1,4 +1,4 @@
-name: Build MeganeCockpit APK (Top Gear SNES HD-Smooth)
+name: Build MeganeCockpit APK (Top Gear SNES Final)
 
 on:
   push:
@@ -17,14 +17,14 @@ jobs:
         run: |
           find . -type f \( -name "*.gradle" -o -name "*.kt" -o -name "*.xml" -o -name "*.properties" \) -exec sed -i '1s/^\xEF\xBB\xBF//' {} +
 
-      - name: Optimize car image and background for TS10/TS18 WebView
+      - name: Optimize car image (remove white bg) and background for TS10/TS18
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
           python3 - << 'PY'
           import os
           from PIL import Image
 
-          # 1. Quitar fondo negro del carro y reducir peso
+          # 1. Quitar fondo BLANCO del Mégane II pixel-art y reducir peso
           src = None
           for p in ["app/src/main/assets/car_bg.png", "app/src/main/assets/car_bg.jpg"]:
               if os.path.exists(p):
@@ -37,13 +37,13 @@ jobs:
               data = img.getdata()
               new_data = []
               for r, g, b, a in data:
-                  if r < 28 and g < 28 and b < 28:
+                  if r > 235 and g > 235 and b > 235:
                       new_data.append((r, g, b, 0))
                   else:
                       new_data.append((r, g, b, a))
               img.putdata(new_data)
               img.save("app/src/main/assets/car_bg_transparent.png", "PNG", optimize=True)
-              print("OK: car_bg_transparent.png optimizado")
+              print("OK: car_bg_transparent.png optimizado (fondo blanco eliminado)")
 
           # 2. Optimizar gt_bg.jpg (Top Gear SNES Hollywood) a 1280x720
           for bg in ["app/src/main/assets/gt_bg.jpg", "app/src/main/assets/gt_bg.png"]:
@@ -85,47 +85,47 @@ jobs:
               color: var(--text-main);
             }
 
-            /* ===== ESCENA TOP GEAR SNES (MITAD CIELO + MITAD CARRETERA) ===== */
+            /* ===== ESCENA TOP GEAR SNES (HOLLYWOOD + CARRETERA) ===== */
             .gt-world {
               position: fixed; inset: 0; z-index: 1; overflow: hidden;
               background: #488e33;
             }
 
-            /* Cielo y montañas de Hollywood (0% a 50%) */
+            /* Cielo y montañas de Hollywood visibles completos (0% a 57%) */
             .gt-sky {
-              position: absolute; top: 0; left: -4%; right: -4%; height: 50%;
-              background: #6cc5f0 url('gt_bg.jpg') center top / cover no-repeat;
+              position: absolute; top: 0; left: -4%; right: -4%; height: 57%;
+              background: #6cc5f0 url('gt_bg.jpg') center 45% / cover no-repeat;
               transition: transform 0.25s ease-out;
             }
 
-            /* Canvas liso (sin pixelated) para diagonales nítidas */
+            /* Canvas liso (sin pixelated) iniciando justo debajo de las montañas */
             #roadCanvas {
-              position: absolute; top: 50%; left: 0; width: 100%; height: 50%;
+              position: absolute; top: 56%; left: 0; width: 100%; height: 44%;
             }
 
             /* Mégane II asentado sobre la pista */
             .gt-car-box {
-              position: absolute; bottom: 15%; left: 50%; margin-left: -100px;
+              position: absolute; bottom: 14%; left: 50%; margin-left: -100px;
               width: 200px; text-align: center; z-index: 6; pointer-events: none;
               transition: transform 0.2s ease-out;
               transform-origin: center bottom;
             }
-            /* Sombra pegada justo debajo de las llantas */
+            /* Sombra pegada justo a las llantas */
             .gt-car-shadow {
-              position: absolute; bottom: 12px; left: 50%; margin-left: -68px;
-              width: 136px; height: 14px; border-radius: 50%;
-              background: rgba(0, 0, 0, 0.58);
+              position: absolute; bottom: 28px; left: 50%; margin-left: -64px;
+              width: 128px; height: 12px; border-radius: 50%;
+              background: rgba(0, 0, 0, 0.62);
             }
             .gt-brake-glow {
-              position: absolute; bottom: 28px; left: 50%; margin-left: -62px;
+              position: absolute; bottom: 44px; left: 50%; margin-left: -62px;
               width: 124px; height: 24px; border-radius: 50%;
               background: radial-gradient(ellipse at center, rgba(255, 30, 35, 0.92) 0%, transparent 72%);
               opacity: 0.16; transition: opacity 0.15s ease;
             }
             .gt-brake-glow.on { opacity: 1; }
             .gt-car-img {
-              position: relative; width: 168px; max-height: 122px; object-fit: contain;
-              filter: contrast(1.05) brightness(0.95);
+              position: relative; width: 174px; max-height: 128px; object-fit: contain;
+              filter: contrast(1.04) brightness(0.96);
               transition: transform 0.18s ease-out;
               transform-origin: center bottom;
             }
