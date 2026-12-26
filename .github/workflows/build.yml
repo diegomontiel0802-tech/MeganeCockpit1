@@ -85,22 +85,22 @@ jobs:
               color: var(--text-main);
             }
 
-            /* ===== ESCENA TOP GEAR SNES (HOLLYWOOD + CARRETERA) ===== */
+            /* ===== ESCENA TOP GEAR SNES (HOLLYWOOD + CARRETERA ÚNICA) ===== */
             .gt-world {
               position: fixed; inset: 0; z-index: 1; overflow: hidden;
               background: #488e33;
             }
 
-            /* Cielo y montañas de Hollywood visibles completos (0% a 57%) */
+            /* Cielo y montañas de Hollywood sin pista estática duplicada */
             .gt-sky {
-              position: absolute; top: 0; left: -4%; right: -4%; height: 57%;
-              background: #6cc5f0 url('gt_bg.jpg') center 45% / cover no-repeat;
+              position: absolute; top: 0; left: -4%; right: -4%; height: 50%;
+              background: #6cc5f0 url('gt_bg.jpg') center 38% / cover no-repeat;
               transition: transform 0.25s ease-out;
             }
 
-            /* Canvas liso (sin pixelated) iniciando justo debajo de las montañas */
+            /* Canvas liso (sin pixelated) arrancando justo en el horizonte */
             #roadCanvas {
-              position: absolute; top: 56%; left: 0; width: 100%; height: 44%;
+              position: absolute; top: 50%; left: 0; width: 100%; height: 50%;
             }
 
             /* Mégane II asentado sobre la pista */
