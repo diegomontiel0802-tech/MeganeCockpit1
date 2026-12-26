@@ -17,7 +17,7 @@ jobs:
         run: |
           find . -type f \( -name "*.gradle" -o -name "*.kt" -o -name "*.xml" -o -name "*.properties" \) -exec sed -i '1s/^\xEF\xBB\xBF//' {} +
 
-      - name: Optimize car image (remove white bg) and background for TS10/TS18
+      - name: Optimize car image (remove white bg) and crop sky background
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
           python3 - << 'PY'
@@ -45,13 +45,17 @@ jobs:
               img.save("app/src/main/assets/car_bg_transparent.png", "PNG", optimize=True)
               print("OK: car_bg_transparent.png optimizado (fondo blanco eliminado)")
 
-          # 2. Optimizar gt_bg.jpg (Top Gear SNES Hollywood) a 1280x720
+          # 2. Recortar SOLO la parte superior de gt_bg.jpg (cielo + HOLLYWOOD + palmeras)
+          #    y eliminar definitivamente la carretera estática de la foto
           for bg in ["app/src/main/assets/gt_bg.jpg", "app/src/main/assets/gt_bg.png"]:
               if os.path.exists(bg):
                   im = Image.open(bg).convert("RGB")
-                  im = im.resize((1280, 720))
-                  im.save("app/src/main/assets/gt_bg.jpg", "JPEG", quality=82, optimize=True)
-                  print("OK: gt_bg.jpg redimensionado a 1280x720")
+                  w, h = im.size
+                  # Conserva únicamente desde arriba hasta el 51% de la altura (justo en el horizonte)
+                  im_sky = im.crop((0, 0, w, int(h * 0.51)))
+                  im_sky = im_sky.resize((1280, 360))
+                  im_sky.save("app/src/main/assets/gt_bg.jpg", "JPEG", quality=85, optimize=True)
+                  print("OK: gt_bg.jpg recortado al horizonte (sin carretera estática)")
                   break
           PY
 
@@ -91,16 +95,16 @@ jobs:
               background: #488e33;
             }
 
-            /* Cielo y montañas de Hollywood sin pista estática duplicada */
+            /* Cielo y montañas de Hollywood recortados sin pista estática */
             .gt-sky {
-              position: absolute; top: 0; left: -4%; right: -4%; height: 50%;
-              background: #6cc5f0 url('gt_bg.jpg') center 38% / cover no-repeat;
+              position: absolute; top: 0; left: -4%; right: -4%; height: 51%;
+              background: #6cc5f0 url('gt_bg.jpg') center bottom / cover no-repeat;
               transition: transform 0.25s ease-out;
             }
 
             /* Canvas liso (sin pixelated) arrancando justo en el horizonte */
             #roadCanvas {
-              position: absolute; top: 50%; left: 0; width: 100%; height: 50%;
+              position: absolute; top: 51%; left: 0; width: 100%; height: 49%;
             }
 
             /* Mégane II asentado sobre la pista */
