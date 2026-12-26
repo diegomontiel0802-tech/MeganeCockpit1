@@ -1,4 +1,4 @@
-name: Build MeganeCockpit APK (TS10/TS18 Compatible)
+name: Build MeganeCockpit APK (TS10/TS18 Clean)
 
 on:
   push:
@@ -55,7 +55,7 @@ jobs:
                   break
           PY
 
-      - name: Generate Ultra-Compatible index.html
+      - name: Generate Clean Ultra-Compatible index.html
         run: |
           mkdir -p app/src/main/assets
           cat << 'EOF' > app/src/main/assets/index.html
@@ -68,7 +68,7 @@ jobs:
           <style>
             :root {
               --bg-dark: #060911;
-              --glass-bg: rgba(12, 16, 26, 0.74);
+              --glass-bg: rgba(12, 16, 26, 0.72);
               --accent-red: #ff2e38;
               --accent-cyan: #00d2ff;
               --text-main: #ffffff;
@@ -85,52 +85,31 @@ jobs:
               color: var(--text-main);
             }
 
-            /* ===== FONDO GRAN TURISMO LIGERO ===== */
+            /* ===== FONDO GRAN TURISMO LIMPIO ===== */
             .gt-world {
               position: fixed; inset: 0; z-index: 1; overflow: hidden;
               background: #141a24 url('gt_bg.jpg') center center / cover no-repeat;
             }
 
-            /* Pista translúcida ligera */
-            .gt-track-wrap {
-              position: absolute; bottom: 0; left: 0; right: 0; height: 50%;
-              overflow: hidden; z-index: 2; pointer-events: none;
-            }
-            .gt-curb-left, .gt-curb-right {
-              position: absolute; top: -100%; bottom: 0; width: 16px;
-              background-image: repeating-linear-gradient(to bottom, rgba(230,46,45,0.75) 0px, rgba(230,46,45,0.75) 40px, rgba(248,250,252,0.75) 40px, rgba(248,250,252,0.75) 80px);
-              animation: trackScroll 0.6s linear infinite; animation-play-state: paused;
-            }
-            .gt-curb-left { left: 32%; transform: rotate(22deg); transform-origin: bottom center; }
-            .gt-curb-right { right: 32%; transform: rotate(-22deg); transform-origin: bottom center; }
-
-            .gt-lane-lines {
-              position: absolute; top: -100%; bottom: 0; left: 50%; width: 4px; margin-left: -2px;
-              background-image: repeating-linear-gradient(to bottom, rgba(255,255,255,0.65) 0px, rgba(255,255,255,0.65) 44px, transparent 44px, transparent 88px);
-              animation: laneScroll 0.6s linear infinite; animation-play-state: paused;
-            }
-            @keyframes trackScroll { from { background-position-y: 0; } to { background-position-y: 80px; } }
-            @keyframes laneScroll { from { background-position-y: 0; } to { background-position-y: 88px; } }
-
-            /* Mégane II en el centro */
+            /* Mégane II más grande, asentado sobre el asfalto real */
             .gt-car-box {
-              position: absolute; bottom: 11%; left: 50%; margin-left: -120px;
-              width: 240px; text-align: center; z-index: 6; pointer-events: none;
+              position: absolute; bottom: 8%; left: 50%; margin-left: -150px;
+              width: 300px; text-align: center; z-index: 6; pointer-events: none;
             }
             .gt-car-shadow {
-              position: absolute; bottom: 4px; left: 50%; margin-left: -82px;
-              width: 164px; height: 22px; border-radius: 50%;
-              background: radial-gradient(ellipse at center, rgba(0,0,0,0.85) 0%, transparent 72%);
+              position: absolute; bottom: 8px; left: 50%; margin-left: -105px;
+              width: 210px; height: 28px; border-radius: 50%;
+              background: radial-gradient(ellipse at center, rgba(0,0,0,0.88) 0%, transparent 72%);
             }
             .gt-brake-glow {
-              position: absolute; bottom: 26px; left: 50%; margin-left: -75px;
-              width: 150px; height: 24px; border-radius: 50%;
+              position: absolute; bottom: 42px; left: 50%; margin-left: -95px;
+              width: 190px; height: 32px; border-radius: 50%;
               background: radial-gradient(ellipse at center, rgba(255, 30, 35, 0.92) 0%, transparent 72%);
-              opacity: 0.2; transition: opacity 0.15s ease;
+              opacity: 0.18; transition: opacity 0.15s ease;
             }
             .gt-brake-glow.on { opacity: 1; }
             .gt-car-img {
-              position: relative; width: 195px; max-height: 140px; object-fit: contain;
+              position: relative; width: 250px; max-height: 175px; object-fit: contain;
               transition: transform 0.25s ease-out;
               transform-origin: center bottom;
             }
@@ -237,11 +216,6 @@ jobs:
           <body>
 
           <div class="gt-world">
-            <div class="gt-track-wrap">
-              <div class="gt-curb-left" id="curbL"></div>
-              <div class="gt-curb-right" id="curbR"></div>
-              <div class="gt-lane-lines" id="laneLines"></div>
-            </div>
             <div class="gt-car-box">
               <div class="gt-car-shadow" id="carShadow"></div>
               <div class="gt-brake-glow" id="brakeGlow"></div>
@@ -393,7 +367,6 @@ jobs:
             var turnTilt = 0;
             var brakeTimer = null;
             var demoRunning = false;
-            var weatherLoaded = false;
 
             function callAndroid(fn, arg) {
               try {
@@ -431,43 +404,28 @@ jobs:
               var spd = kmh < 3 ? 0 : Math.round(kmh);
               document.getElementById('speedVal').textContent = spd;
 
-              var curbL = document.getElementById('curbL');
-              var curbR = document.getElementById('curbR');
-              var lines = document.getElementById('laneLines');
               var car = document.getElementById('carImg');
+              var shadow = document.getElementById('carShadow');
               var brake = document.getElementById('brakeGlow');
               var state = document.getElementById('driveState');
 
               var delta = spd - lastKmh;
               var scale = 1.0;
               if (delta <= -6) {
-                scale = 1.045;
+                scale = 1.05;
                 brake.className = 'gt-brake-glow on';
                 clearTimeout(brakeTimer);
                 brakeTimer = setTimeout(function() { brake.className = 'gt-brake-glow'; }, 700);
               } else if (delta >= 5) {
-                scale = 0.96;
+                scale = 0.955;
               }
               lastKmh = spd;
 
               var shiftX = Math.round(turnTilt * 4);
               car.style.transform = 'translateX(' + shiftX + 'px) rotate(' + turnTilt + 'deg) scale(' + scale + ')';
+              shadow.style.transform = 'translateX(' + shiftX + 'px) scale(' + scale + ')';
 
-              if (spd >= 3) {
-                var dur = Math.max(0.16, 1.05 - (spd / 125)).toFixed(2) + 's';
-                curbL.style.animationDuration = dur;
-                curbR.style.animationDuration = dur;
-                lines.style.animationDuration = dur;
-                curbL.style.animationPlayState = 'running';
-                curbR.style.animationPlayState = 'running';
-                lines.style.animationPlayState = 'running';
-                state.textContent = 'Vehículo: En movimiento';
-              } else {
-                curbL.style.animationPlayState = 'paused';
-                curbR.style.animationPlayState = 'paused';
-                lines.style.animationPlayState = 'paused';
-                state.textContent = 'Vehículo: Detenido';
-              }
+              state.textContent = spd >= 3 ? 'Vehículo: En movimiento' : 'Vehículo: Detenido';
             }
 
             applySpeed(0);
