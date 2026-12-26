@@ -91,25 +91,27 @@ jobs:
               background: #141a24 url('gt_bg.jpg') center center / cover no-repeat;
             }
 
-            /* Mégane II más lejos, en perspectiva sobre el asfalto real */
+            /* Contenedor del Mégane II: se aleja hacia el horizonte según velocidad */
             .gt-car-box {
-              position: absolute; bottom: 19%; left: 50%; margin-left: -100px;
-              width: 200px; text-align: center; z-index: 6; pointer-events: none;
+              position: absolute; bottom: 16%; left: 50%; margin-left: -105px;
+              width: 210px; text-align: center; z-index: 6; pointer-events: none;
+              transition: transform 0.35s ease-out;
+              transform-origin: center bottom;
             }
             .gt-car-shadow {
-              position: absolute; bottom: 4px; left: 50%; margin-left: -68px;
-              width: 136px; height: 16px; border-radius: 50%;
+              position: absolute; bottom: 4px; left: 50%; margin-left: -72px;
+              width: 144px; height: 18px; border-radius: 50%;
               background: radial-gradient(ellipse at center, rgba(0,0,0,0.88) 0%, transparent 72%);
             }
             .gt-brake-glow {
-              position: absolute; bottom: 26px; left: 50%; margin-left: -60px;
-              width: 120px; height: 22px; border-radius: 50%;
+              position: absolute; bottom: 28px; left: 50%; margin-left: -62px;
+              width: 124px; height: 24px; border-radius: 50%;
               background: radial-gradient(ellipse at center, rgba(255, 30, 35, 0.92) 0%, transparent 72%);
-              opacity: 0.18; transition: opacity 0.15s ease;
+              opacity: 0.16; transition: opacity 0.15s ease;
             }
             .gt-brake-glow.on { opacity: 1; }
             .gt-car-img {
-              position: relative; width: 155px; max-height: 115px; object-fit: contain;
+              position: relative; width: 170px; max-height: 125px; object-fit: contain;
               filter: contrast(1.06) brightness(0.92);
               transition: transform 0.25s ease-out;
               transform-origin: center bottom;
@@ -217,7 +219,7 @@ jobs:
           <body>
 
           <div class="gt-world">
-            <div class="gt-car-box">
+            <div class="gt-car-box" id="carBox">
               <div class="gt-car-shadow" id="carShadow"></div>
               <div class="gt-brake-glow" id="brakeGlow"></div>
               <img class="gt-car-img" id="carImg" src="car_bg_transparent.png" alt="Renault Mégane II" onerror="this.src='car_bg.png';this.onerror=function(){this.src='car_bg.jpg';this.onerror=function(){this.style.display='none';};};">
@@ -405,27 +407,33 @@ jobs:
               var spd = kmh < 3 ? 0 : Math.round(kmh);
               document.getElementById('speedVal').textContent = spd;
 
+              var carBox = document.getElementById('carBox');
               var car = document.getElementById('carImg');
-              var shadow = document.getElementById('carShadow');
               var brake = document.getElementById('brakeGlow');
               var state = document.getElementById('driveState');
 
+              // Simulación de profundidad: a mayor velocidad, el carro se aleja hacia el horizonte
+              var ratio = Math.min(1, spd / 120);
+              var distY = Math.round(-48 * ratio);
+              var distScale = (1 - (0.38 * ratio)).toFixed(3);
+              var shiftX = Math.round(turnTilt * 4);
+
+              carBox.style.transform = 'translateX(' + shiftX + 'px) translateY(' + distY + 'px) scale(' + distScale + ')';
+
+              // Efecto de frenado/aceleración
               var delta = spd - lastKmh;
-              var scale = 1.0;
+              var squash = 1.0;
               if (delta <= -6) {
-                scale = 1.05;
+                squash = 1.05;
                 brake.className = 'gt-brake-glow on';
                 clearTimeout(brakeTimer);
                 brakeTimer = setTimeout(function() { brake.className = 'gt-brake-glow'; }, 700);
               } else if (delta >= 5) {
-                scale = 0.955;
+                squash = 0.955;
               }
               lastKmh = spd;
 
-              var shiftX = Math.round(turnTilt * 4);
-              car.style.transform = 'translateX(' + shiftX + 'px) rotate(' + turnTilt + 'deg) scale(' + scale + ')';
-              shadow.style.transform = 'translateX(' + shiftX + 'px) scale(' + scale + ')';
-
+              car.style.transform = 'rotate(' + turnTilt + 'deg) scale(' + squash + ')';
               state.textContent = spd >= 3 ? 'Vehículo: En movimiento' : 'Vehículo: Detenido';
             }
 
@@ -435,14 +443,14 @@ jobs:
               if (demoRunning) return;
               demoRunning = true;
               var steps = [
-                { s: 25, t: 0 },
-                { s: 55, t: -2.2 },
-                { s: 82, t: -1.2 },
-                { s: 112, t: 0 },
-                { s: 132, t: 2.5 },
-                { s: 96, t: 1.5 },
-                { s: 60, t: 0 },
-                { s: 24, t: -1.0 },
+                { s: 20, t: 0 },
+                { s: 48, t: -1.8 },
+                { s: 78, t: -1.0 },
+                { s: 108, t: 0 },
+                { s: 132, t: 2.2 },
+                { s: 94, t: 1.4 },
+                { s: 56, t: 0 },
+                { s: 22, t: -0.8 },
                 { s: 0, t: 0 }
               ];
               for (var i = 0; i < steps.length; i++) {
@@ -451,7 +459,7 @@ jobs:
                     turnTilt = steps[idx].t;
                     applySpeed(steps[idx].s);
                     if (idx === steps.length - 1) demoRunning = false;
-                  }, idx * 440);
+                  }, idx * 480);
                 })(i);
               }
             }
