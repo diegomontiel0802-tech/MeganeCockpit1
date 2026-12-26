@@ -85,10 +85,42 @@ jobs:
               color: var(--text-main);
             }
 
-            /* ===== FONDO GRAN TURISMO LIMPIO ===== */
+            /* ===== FONDO GRAN TURISMO CON ZOOM DINÁMICO ===== */
             .gt-world {
               position: fixed; inset: 0; z-index: 1; overflow: hidden;
+              background: #141a24;
+            }
+            .gt-bg-layer {
+              position: absolute; inset: 0;
               background: #141a24 url('gt_bg.jpg') center center / cover no-repeat;
+              transition: transform 0.35s ease-out;
+              transform-origin: center 55%;
+            }
+
+            /* ===== LÍNEAS LATERALES DE VIENTO (0 KB RAM) ===== */
+            .speed-lines {
+              position: absolute; inset: 0; z-index: 4; pointer-events: none;
+              opacity: 0; transition: opacity 0.25s ease;
+            }
+            .speed-lines.on { opacity: 1; }
+            .s-line {
+              position: absolute; width: 2px; height: 55px;
+              background: rgba(255, 255, 255, 0.32);
+              border-radius: 2px;
+              animation: windFall 0.45s linear infinite;
+              animation-play-state: paused;
+            }
+            .s-line.l1 { left: 35%; top: 15%; height: 42px; animation-delay: 0s; }
+            .s-line.l2 { left: 37.5%; top: 5%; height: 68px; animation-delay: 0.16s; }
+            .s-line.l3 { left: 34%; top: 28%; height: 36px; animation-delay: 0.31s; }
+            .s-line.r1 { right: 35%; top: 12%; height: 48px; animation-delay: 0.08s; }
+            .s-line.r2 { right: 37.5%; top: 6%; height: 64px; animation-delay: 0.24s; }
+            .s-line.r3 { right: 34%; top: 26%; height: 38px; animation-delay: 0.36s; }
+
+            @keyframes windFall {
+              0% { transform: translateY(-20px) scaleY(0.7); opacity: 0; }
+              25% { opacity: 0.45; }
+              100% { transform: translateY(340px) scaleY(1.3); opacity: 0; }
             }
 
             /* Contenedor del Mégane II: se aleja hacia el horizonte según velocidad */
@@ -219,6 +251,15 @@ jobs:
           <body>
 
           <div class="gt-world">
+            <div class="gt-bg-layer" id="bgLayer"></div>
+            <div class="speed-lines" id="speedLines">
+              <div class="s-line l1"></div>
+              <div class="s-line l2"></div>
+              <div class="s-line l3"></div>
+              <div class="s-line r1"></div>
+              <div class="s-line r2"></div>
+              <div class="s-line r3"></div>
+            </div>
             <div class="gt-car-box" id="carBox">
               <div class="gt-car-shadow" id="carShadow"></div>
               <div class="gt-brake-glow" id="brakeGlow"></div>
@@ -407,18 +448,40 @@ jobs:
               var spd = kmh < 3 ? 0 : Math.round(kmh);
               document.getElementById('speedVal').textContent = spd;
 
+              var bg = document.getElementById('bgLayer');
+              var linesWrap = document.getElementById('speedLines');
+              var lines = linesWrap.getElementsByClassName('s-line');
               var carBox = document.getElementById('carBox');
               var car = document.getElementById('carImg');
               var brake = document.getElementById('brakeGlow');
               var state = document.getElementById('driveState');
 
-              // Simulación de profundidad: a mayor velocidad, el carro se aleja hacia el horizonte
               var ratio = Math.min(1, spd / 120);
+
+              // 1. Zoom dinámico de cámara en el circuito (1.00 a 1.13)
+              var bgScale = (1 + (0.13 * ratio)).toFixed(3);
+              bg.style.transform = 'scale(' + bgScale + ')';
+
+              // 2. Profundidad del carro: se aleja hacia el horizonte al acelerar
               var distY = Math.round(-48 * ratio);
               var distScale = (1 - (0.38 * ratio)).toFixed(3);
               var shiftX = Math.round(turnTilt * 4);
-
               carBox.style.transform = 'translateX(' + shiftX + 'px) translateY(' + distY + 'px) scale(' + distScale + ')';
+
+              // 3. Líneas laterales de viento (solo desde 35 km/h)
+              if (spd >= 35) {
+                linesWrap.className = 'speed-lines on';
+                var dur = Math.max(0.18, 0.72 - (spd / 220)).toFixed(2) + 's';
+                for (var i = 0; i < lines.length; i++) {
+                  lines[i].style.animationDuration = dur;
+                  lines[i].style.animationPlayState = 'running';
+                }
+              } else {
+                linesWrap.className = 'speed-lines';
+                for (var j = 0; j < lines.length; j++) {
+                  lines[j].style.animationPlayState = 'paused';
+                }
+              }
 
               // Efecto de frenado/aceleración
               var delta = spd - lastKmh;
