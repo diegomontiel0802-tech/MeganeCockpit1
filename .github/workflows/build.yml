@@ -1,4 +1,4 @@
-name: Build MeganeCockpit (Top Gear SNES Edition)
+name: Build MeganeCockpit APK (Top Gear SNES Engine)
 
 on:
   push:
@@ -55,7 +55,7 @@ jobs:
                   break
           PY
 
-      - name: Generate Ultra-Compatible index.html
+      - name: Generate Ultra-Compatible index.html (SNES Raster Road)
         run: |
           mkdir -p app/src/main/assets
           cat << 'EOF' > app/src/main/assets/index.html
@@ -68,7 +68,7 @@ jobs:
           <style>
             :root {
               --bg-dark: #060911;
-              --glass-bg: rgba(12, 16, 26, 0.72);
+              --glass-bg: rgba(12, 16, 26, 0.76);
               --accent-red: #ff2e38;
               --accent-cyan: #00d2ff;
               --text-main: #ffffff;
@@ -85,46 +85,39 @@ jobs:
               color: var(--text-main);
             }
 
-            /* ===== FONDO TOP GEAR SNES HOLLYWOOD ===== */
+            /* ===== ESCENA TOP GEAR SNES (MITAD CIELO + MITAD CARRETERA) ===== */
             .gt-world {
               position: fixed; inset: 0; z-index: 1; overflow: hidden;
-              background: #1e3a1e url('gt_bg.jpg') center center / cover no-repeat;
+              background: #488e33;
             }
 
-            /* Carretera animada retro en perspectiva (0 KB RAM) */
-            .snes-road-layer {
-              position: absolute; bottom: 0; left: 50%; margin-left: -320px;
-              width: 640px; height: 50%; z-index: 2; pointer-events: none;
-              perspective: 120px;
-            }
-            .snes-track {
-              position: absolute; bottom: 0; left: 5%; width: 90%; height: 100%;
-              transform: rotateX(42deg); transform-origin: bottom center;
-              background-image: repeating-linear-gradient(to bottom, #2d3135 0px, #2d3135 24px, #393e43 24px, #393e43 48px);
-              animation: snesDrive 0.4s linear infinite; animation-play-state: paused;
-              border-left: 12px solid #ff2e38; border-right: 12px solid #ff2e38;
-            }
-            .snes-stripes {
-              position: absolute; inset: 0; left: 49%; width: 4px;
-              background-image: repeating-linear-gradient(to bottom, #ffffff 0px, #ffffff 20px, transparent 20px, transparent 48px);
+            /* Cielo y montañas de Hollywood (0% a 54%) */
+            .gt-sky {
+              position: absolute; top: 0; left: -4%; right: -4%; height: 54%;
+              background: #6cc5f0 url('gt_bg.jpg') center top / cover no-repeat;
+              transition: transform 0.25s ease-out;
             }
 
-            @keyframes snesDrive {
-              from { background-position-y: 0px; }
-              to { background-position-y: 48px; }
+            /* Canvas ultra-ligero para la carretera en movimiento */
+            #roadCanvas {
+              position: absolute; top: 53%; left: 0; width: 100%; height: 47%;
+              image-rendering: -moz-crisp-edges;
+              image-rendering: -webkit-crisp-edges;
+              image-rendering: pixelated;
+              image-rendering: crisp-edges;
             }
 
-            /* Tu Mégane II en perspectiva SNES */
+            /* Mégane II asentado sobre la pista */
             .gt-car-box {
-              position: absolute; bottom: 15%; left: 50%; margin-left: -105px;
-              width: 210px; text-align: center; z-index: 6; pointer-events: none;
-              transition: transform 0.3s ease-out;
+              position: absolute; bottom: 13%; left: 50%; margin-left: -100px;
+              width: 200px; text-align: center; z-index: 6; pointer-events: none;
+              transition: transform 0.2s ease-out;
               transform-origin: center bottom;
             }
             .gt-car-shadow {
               position: absolute; bottom: 4px; left: 50%; margin-left: -72px;
               width: 144px; height: 18px; border-radius: 50%;
-              background: radial-gradient(ellipse at center, rgba(0,0,0,0.85) 0%, transparent 72%);
+              background: rgba(0, 0, 0, 0.52);
             }
             .gt-brake-glow {
               position: absolute; bottom: 28px; left: 50%; margin-left: -62px;
@@ -134,20 +127,20 @@ jobs:
             }
             .gt-brake-glow.on { opacity: 1; }
             .gt-car-img {
-              position: relative; width: 170px; max-height: 125px; object-fit: contain;
-              filter: contrast(1.04) brightness(0.94);
-              transition: transform 0.2s ease-out;
+              position: relative; width: 168px; max-height: 122px; object-fit: contain;
+              filter: contrast(1.05) brightness(0.95);
+              transition: transform 0.18s ease-out;
               transform-origin: center bottom;
             }
 
-            /* ===== INTERFAZ LUXURY GLASS COMPATIBLE ===== */
+            /* ===== INTERFAZ COMPATIBLE (SIN BLUR GPU) ===== */
             .dashboard {
               position: relative; z-index: 10; width: 100%; height: 100%;
               display: flex; flex-direction: column; padding: 7px 12px 6px; gap: 7px;
             }
 
             .top-bar {
-              height: 34px; background: rgba(12, 16, 26, 0.84);
+              height: 34px; background: rgba(12, 16, 26, 0.86);
               border: 1px solid rgba(255,255,255,0.2); border-radius: 12px;
               display: flex; justify-content: space-between; align-items: center;
               padding: 0 14px;
@@ -223,7 +216,7 @@ jobs:
             .vol-btn { width: 30px; height: 26px; border-radius: 7px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); color: #fff; font-size: 10px; font-weight: 700; cursor: pointer; }
 
             .dock-bar {
-              height: 48px; background: rgba(12, 16, 26, 0.88);
+              height: 48px; background: rgba(12, 16, 26, 0.9);
               border: 1px solid rgba(255,255,255,0.18); border-radius: 14px;
               display: flex; align-items: center; justify-content: space-between; padding: 0 8px;
             }
@@ -242,13 +235,10 @@ jobs:
           <body>
 
           <div class="gt-world">
-            <div class="snes-road-layer">
-              <div class="snes-track" id="snesTrack">
-                <div class="snes-stripes"></div>
-              </div>
-            </div>
+            <div class="gt-sky" id="gtSky"></div>
+            <canvas id="roadCanvas" width="320" height="140"></canvas>
             <div class="gt-car-box" id="carBox">
-              <div class="gt-car-shadow" id="carShadow"></div>
+              <div class="gt-car-shadow"></div>
               <div class="gt-brake-glow" id="brakeGlow"></div>
               <img class="gt-car-img" id="carImg" src="car_bg_transparent.png" alt="Renault Mégane II" onerror="this.src='car_bg.png';this.onerror=function(){this.src='car_bg.jpg';this.onerror=function(){this.style.display='none';};};">
             </div>
@@ -394,10 +384,78 @@ jobs:
 
           <script>
             var lastKmh = 0;
+            var currentSpd = 0;
             var lastBearing = -1;
             var turnTilt = 0;
             var brakeTimer = null;
             var demoRunning = false;
+
+            /* ===== MOTOR DE CARRETERA TOP GEAR SNES (CANVAS ULTRA LIGERO) ===== */
+            var canvas = document.getElementById('roadCanvas');
+            var ctx = canvas.getContext('2d');
+            var CW = 320;
+            var CH = 140;
+            var roadOffset = 0;
+
+            function drawRoad() {
+              ctx.clearRect(0, 0, CW, CH);
+              var curve = turnTilt * 14;
+              var bands = 24;
+
+              for (var i = 0; i < bands; i++) {
+                var z1 = i / bands;
+                var z2 = (i + 1) / bands;
+                var p1 = z1 * z1;
+                var p2 = z2 * z2;
+
+                var y1 = Math.floor(p1 * CH);
+                var y2 = Math.ceil(p2 * CH);
+                var h = Math.max(1, y2 - y1);
+
+                var seg = Math.floor((z1 * 12 + roadOffset) * 1.6);
+                var isAlt = (seg % 2) === 0;
+
+                // Pasto lateral
+                ctx.fillStyle = isAlt ? '#4ca336' : '#3e8e2b';
+                ctx.fillRect(0, y1, CW, h);
+
+                // Curva y ancho en perspectiva
+                var centerX = (CW / 2) + curve * (1 - p1) * (1 - p1);
+                var roadW = 24 + p1 * 210;
+                var curbW = 2 + p1 * 14;
+                var leftX = centerX - (roadW / 2);
+                var rightX = centerX + (roadW / 2);
+
+                // Pianos rojos y blancos
+                ctx.fillStyle = isAlt ? '#ff2e38' : '#f1f5f9';
+                ctx.fillRect(leftX - curbW, y1, curbW, h);
+                ctx.fillRect(rightX, y1, curbW, h);
+
+                // Asfalto gris
+                ctx.fillStyle = isAlt ? '#3f454d' : '#373d45';
+                ctx.fillRect(leftX, y1, roadW, h);
+
+                // Líneas discontinuas blancas de carril
+                if (isAlt) {
+                  ctx.fillStyle = '#e2e8f0';
+                  var lw = 1 + p1 * 3.5;
+                  ctx.fillRect(centerX - lw / 2, y1, lw, h);
+                  ctx.fillRect(centerX - roadW * 0.24, y1, Math.max(1, lw * 0.75), h);
+                  ctx.fillRect(centerX + roadW * 0.24, y1, Math.max(1, lw * 0.75), h);
+                }
+              }
+            }
+
+            // Bucle controlado (30 FPS máximo para bajo consumo en TS10/TS18)
+            setInterval(function() {
+              if (currentSpd >= 3) {
+                roadOffset -= (currentSpd / 140) * 0.42;
+                if (roadOffset < -1000) roadOffset = 0;
+                drawRoad();
+              }
+            }, 33);
+
+            drawRoad();
 
             function callAndroid(fn, arg) {
               try {
@@ -433,32 +491,26 @@ jobs:
 
             function applySpeed(kmh) {
               var spd = kmh < 3 ? 0 : Math.round(kmh);
+              currentSpd = spd;
               document.getElementById('speedVal').textContent = spd;
 
-              var track = document.getElementById('snesTrack');
+              var sky = document.getElementById('gtSky');
               var carBox = document.getElementById('carBox');
               var car = document.getElementById('carImg');
               var brake = document.getElementById('brakeGlow');
               var state = document.getElementById('driveState');
 
-              var ratio = Math.min(1, spd / 120);
+              // Deslizamiento sutil del cielo en curvas
+              sky.style.transform = 'translateX(' + Math.round(-turnTilt * 6) + 'px)';
 
-              // 1. Animación de la carretera SNES: a más velocidad, más rápido se mueve
-              if (spd >= 3) {
-                track.style.animationPlayState = 'running';
-                var dur = Math.max(0.12, 0.75 - (spd / 180)).toFixed(2) + 's';
-                track.style.animationDuration = dur;
-              } else {
-                track.style.animationPlayState = 'paused';
-              }
-
-              // 2. Profundidad del carro retro: se aleja levemente al acelerar
-              var distY = Math.round(-32 * ratio);
-              var distScale = (1 - (0.28 * ratio)).toFixed(3);
-              var shiftX = Math.round(turnTilt * 4);
+              // Inclinación y micro-profundidad del carro
+              var ratio = Math.min(1, spd / 130);
+              var distY = Math.round(-16 * ratio);
+              var distScale = (1 - (0.14 * ratio)).toFixed(3);
+              var shiftX = Math.round(turnTilt * 5);
               carBox.style.transform = 'translateX(' + shiftX + 'px) translateY(' + distY + 'px) scale(' + distScale + ')';
 
-              // 3. Efecto de frenado
+              // Stops rojos al frenar
               var delta = spd - lastKmh;
               var squash = 1.0;
               if (delta <= -6) {
@@ -473,6 +525,8 @@ jobs:
 
               car.style.transform = 'rotate(' + turnTilt + 'deg) scale(' + squash + ')';
               state.textContent = spd >= 3 ? 'Vehículo: En movimiento' : 'Vehículo: Detenido';
+
+              if (spd < 3) drawRoad();
             }
 
             applySpeed(0);
@@ -481,14 +535,14 @@ jobs:
               if (demoRunning) return;
               demoRunning = true;
               var steps = [
-                { s: 20, t: 0 },
-                { s: 50, t: -1.6 },
-                { s: 80, t: -0.8 },
-                { s: 110, t: 0 },
-                { s: 130, t: 2.0 },
-                { s: 95, t: 1.2 },
-                { s: 55, t: 0 },
-                { s: 20, t: -0.6 },
+                { s: 25, t: 0 },
+                { s: 55, t: -1.8 },
+                { s: 85, t: -1.2 },
+                { s: 112, t: 0 },
+                { s: 132, t: 2.2 },
+                { s: 96, t: 1.4 },
+                { s: 58, t: 0 },
+                { s: 22, t: -0.8 },
                 { s: 0, t: 0 }
               ];
               for (var i = 0; i < steps.length; i++) {
@@ -497,7 +551,7 @@ jobs:
                     turnTilt = steps[idx].t;
                     applySpeed(steps[idx].s);
                     if (idx === steps.length - 1) demoRunning = false;
-                  }, idx * 460);
+                  }, idx * 520);
                 })(i);
               }
             }
