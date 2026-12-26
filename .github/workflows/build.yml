@@ -1,4 +1,4 @@
-name: Build MeganeCockpit APK (TS10/TS18 Clean)
+name: Build MeganeCockpit APK (TS10/TS18 Ultra-Compatible)
 
 on:
   push:
@@ -55,7 +55,7 @@ jobs:
                   break
           PY
 
-      - name: Generate Clean Ultra-Compatible index.html
+      - name: Generate Ultra-Compatible index.html
         run: |
           mkdir -p app/src/main/assets
           cat << 'EOF' > app/src/main/assets/index.html
@@ -91,25 +91,26 @@ jobs:
               background: #141a24 url('gt_bg.jpg') center center / cover no-repeat;
             }
 
-            /* Mégane II más grande, asentado sobre el asfalto real */
+            /* Mégane II más lejos, en perspectiva sobre el asfalto real */
             .gt-car-box {
-              position: absolute; bottom: 8%; left: 50%; margin-left: -150px;
-              width: 300px; text-align: center; z-index: 6; pointer-events: none;
+              position: absolute; bottom: 19%; left: 50%; margin-left: -100px;
+              width: 200px; text-align: center; z-index: 6; pointer-events: none;
             }
             .gt-car-shadow {
-              position: absolute; bottom: 8px; left: 50%; margin-left: -105px;
-              width: 210px; height: 28px; border-radius: 50%;
+              position: absolute; bottom: 4px; left: 50%; margin-left: -68px;
+              width: 136px; height: 16px; border-radius: 50%;
               background: radial-gradient(ellipse at center, rgba(0,0,0,0.88) 0%, transparent 72%);
             }
             .gt-brake-glow {
-              position: absolute; bottom: 42px; left: 50%; margin-left: -95px;
-              width: 190px; height: 32px; border-radius: 50%;
+              position: absolute; bottom: 26px; left: 50%; margin-left: -60px;
+              width: 120px; height: 22px; border-radius: 50%;
               background: radial-gradient(ellipse at center, rgba(255, 30, 35, 0.92) 0%, transparent 72%);
               opacity: 0.18; transition: opacity 0.15s ease;
             }
             .gt-brake-glow.on { opacity: 1; }
             .gt-car-img {
-              position: relative; width: 250px; max-height: 175px; object-fit: contain;
+              position: relative; width: 155px; max-height: 115px; object-fit: contain;
+              filter: contrast(1.06) brightness(0.92);
               transition: transform 0.25s ease-out;
               transform-origin: center bottom;
             }
