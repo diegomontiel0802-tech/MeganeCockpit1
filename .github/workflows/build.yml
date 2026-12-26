@@ -1,4 +1,4 @@
-name: Build MeganeCockpit APK (Top Gear SNES Engine)
+name: Build MeganeCockpit APK (Top Gear SNES HD-Smooth)
 
 on:
   push:
@@ -55,7 +55,7 @@ jobs:
                   break
           PY
 
-      - name: Generate Ultra-Compatible index.html (SNES Raster Road)
+      - name: Generate Ultra-Compatible index.html (SNES Smooth Road)
         run: |
           mkdir -p app/src/main/assets
           cat << 'EOF' > app/src/main/assets/index.html
@@ -91,33 +91,30 @@ jobs:
               background: #488e33;
             }
 
-            /* Cielo y montañas de Hollywood (0% a 54%) */
+            /* Cielo y montañas de Hollywood (0% a 50%) */
             .gt-sky {
-              position: absolute; top: 0; left: -4%; right: -4%; height: 54%;
+              position: absolute; top: 0; left: -4%; right: -4%; height: 50%;
               background: #6cc5f0 url('gt_bg.jpg') center top / cover no-repeat;
               transition: transform 0.25s ease-out;
             }
 
-            /* Canvas ultra-ligero para la carretera en movimiento */
+            /* Canvas liso (sin pixelated) para diagonales nítidas */
             #roadCanvas {
-              position: absolute; top: 53%; left: 0; width: 100%; height: 47%;
-              image-rendering: -moz-crisp-edges;
-              image-rendering: -webkit-crisp-edges;
-              image-rendering: pixelated;
-              image-rendering: crisp-edges;
+              position: absolute; top: 50%; left: 0; width: 100%; height: 50%;
             }
 
             /* Mégane II asentado sobre la pista */
             .gt-car-box {
-              position: absolute; bottom: 13%; left: 50%; margin-left: -100px;
+              position: absolute; bottom: 15%; left: 50%; margin-left: -100px;
               width: 200px; text-align: center; z-index: 6; pointer-events: none;
               transition: transform 0.2s ease-out;
               transform-origin: center bottom;
             }
+            /* Sombra pegada justo debajo de las llantas */
             .gt-car-shadow {
-              position: absolute; bottom: 4px; left: 50%; margin-left: -72px;
-              width: 144px; height: 18px; border-radius: 50%;
-              background: rgba(0, 0, 0, 0.52);
+              position: absolute; bottom: 12px; left: 50%; margin-left: -68px;
+              width: 136px; height: 14px; border-radius: 50%;
+              background: rgba(0, 0, 0, 0.58);
             }
             .gt-brake-glow {
               position: absolute; bottom: 28px; left: 50%; margin-left: -62px;
@@ -236,7 +233,7 @@ jobs:
 
           <div class="gt-world">
             <div class="gt-sky" id="gtSky"></div>
-            <canvas id="roadCanvas" width="320" height="140"></canvas>
+            <canvas id="roadCanvas" width="800" height="280"></canvas>
             <div class="gt-car-box" id="carBox">
               <div class="gt-car-shadow"></div>
               <div class="gt-brake-glow" id="brakeGlow"></div>
@@ -390,17 +387,28 @@ jobs:
             var brakeTimer = null;
             var demoRunning = false;
 
-            /* ===== MOTOR DE CARRETERA TOP GEAR SNES (CANVAS ULTRA LIGERO) ===== */
+            /* ===== MOTOR DE CARRETERA TOP GEAR SNES (TRAPECIOS LISOS 800x280) ===== */
             var canvas = document.getElementById('roadCanvas');
             var ctx = canvas.getContext('2d');
-            var CW = 320;
-            var CH = 140;
+            var CW = 800;
+            var CH = 280;
             var roadOffset = 0;
+
+            function drawPoly(color, x1, y1, x2, y2, x3, y3, x4, y4) {
+              ctx.fillStyle = color;
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.lineTo(x3, y3);
+              ctx.lineTo(x4, y4);
+              ctx.closePath();
+              ctx.fill();
+            }
 
             function drawRoad() {
               ctx.clearRect(0, 0, CW, CH);
-              var curve = turnTilt * 14;
-              var bands = 24;
+              var curve = turnTilt * 26;
+              var bands = 16;
 
               for (var i = 0; i < bands; i++) {
                 var z1 = i / bands;
@@ -408,40 +416,39 @@ jobs:
                 var p1 = z1 * z1;
                 var p2 = z2 * z2;
 
-                var y1 = Math.floor(p1 * CH);
-                var y2 = Math.ceil(p2 * CH);
-                var h = Math.max(1, y2 - y1);
+                var y1 = p1 * CH;
+                var y2 = p2 * CH;
 
-                var seg = Math.floor((z1 * 12 + roadOffset) * 1.6);
+                var seg = Math.floor((z1 * 10 + roadOffset) * 1.4);
                 var isAlt = (seg % 2) === 0;
 
-                // Pasto lateral
+                // Pasto lateral en franjas continuas
                 ctx.fillStyle = isAlt ? '#4ca336' : '#3e8e2b';
-                ctx.fillRect(0, y1, CW, h);
+                ctx.fillRect(0, y1, CW, (y2 - y1) + 1);
 
-                // Curva y ancho en perspectiva
-                var centerX = (CW / 2) + curve * (1 - p1) * (1 - p1);
-                var roadW = 24 + p1 * 210;
-                var curbW = 2 + p1 * 14;
-                var leftX = centerX - (roadW / 2);
-                var rightX = centerX + (roadW / 2);
+                var cx1 = (CW / 2) + curve * (1 - p1) * (1 - p1);
+                var cx2 = (CW / 2) + curve * (1 - p2) * (1 - p2);
 
-                // Pianos rojos y blancos
-                ctx.fillStyle = isAlt ? '#ff2e38' : '#f1f5f9';
-                ctx.fillRect(leftX - curbW, y1, curbW, h);
-                ctx.fillRect(rightX, y1, curbW, h);
+                var w1 = 44 + p1 * 580;
+                var w2 = 44 + p2 * 580;
+                var c1 = 6 + p1 * 38;
+                var c2 = 6 + p2 * 38;
 
-                // Asfalto gris
-                ctx.fillStyle = isAlt ? '#3f454d' : '#373d45';
-                ctx.fillRect(leftX, y1, roadW, h);
+                // Pianos rojos y blancos en diagonal perfecta
+                var curbColor = isAlt ? '#ff2e38' : '#f1f5f9';
+                drawPoly(curbColor, cx1 - w1/2 - c1, y1, cx1 - w1/2, y1, cx2 - w2/2, y2, cx2 - w2/2 - c2, y2);
+                drawPoly(curbColor, cx1 + w1/2, y1, cx1 + w1/2 + c1, y1, cx2 + w2/2 + c2, y2, cx2 + w2/2, y2);
+
+                // Asfalto gris oscuro suave
+                drawPoly('#373d45', cx1 - w1/2, y1, cx1 + w1/2, y1, cx2 + w2/2, y2, cx2 - w2/2, y2);
 
                 // Líneas discontinuas blancas de carril
                 if (isAlt) {
-                  ctx.fillStyle = '#e2e8f0';
-                  var lw = 1 + p1 * 3.5;
-                  ctx.fillRect(centerX - lw / 2, y1, lw, h);
-                  ctx.fillRect(centerX - roadW * 0.24, y1, Math.max(1, lw * 0.75), h);
-                  ctx.fillRect(centerX + roadW * 0.24, y1, Math.max(1, lw * 0.75), h);
+                  var lw1 = 2 + p1 * 8;
+                  var lw2 = 2 + p2 * 8;
+                  drawPoly('#e2e8f0', cx1 - lw1/2, y1, cx1 + lw1/2, y1, cx2 + lw2/2, y2, cx2 - lw2/2, y2);
+                  drawPoly('#e2e8f0', cx1 - w1*0.26 - lw1/2, y1, cx1 - w1*0.26 + lw1/2, y1, cx2 - w2*0.26 + lw2/2, y2, cx2 - w2*0.26 - lw2/2, y2);
+                  drawPoly('#e2e8f0', cx1 + w1*0.26 - lw1/2, y1, cx1 + w1*0.26 + lw1/2, y1, cx2 + w2*0.26 + lw2/2, y2, cx2 + w2*0.26 - lw2/2, y2);
                 }
               }
             }
