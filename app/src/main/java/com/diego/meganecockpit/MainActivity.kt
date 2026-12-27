@@ -1,4 +1,4 @@
-package com.megane.cockpit
+package com.diego.meganecockpit
 
 import android.Manifest
 import android.annotation.SuppressLint
