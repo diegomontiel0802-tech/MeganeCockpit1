@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MeganeCockpit Top Gear R.S.</title>
+  <style>
+    :root {
+      --cyan: #00d2ff;
+      --red: #ff2e38;
+      --yellow: #facc15;
+      --text: #f8fafc;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #05080f; color: var(--text); font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    #bgAsset { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 0; pointer-events: none; }
+    #roadCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; background: transparent; pointer-events: none; display: block; }
+    .cockpit { position: relative; z-index: 2; width: 100vw; height: 100vh; display: grid; grid-template-rows: 46px 1fr 78px; pointer-events: none; }
+    .cockpit > * { pointer-events: auto; }
+    .top-bar { background: rgba(5, 8, 15, 0.90); border-bottom: 2px solid rgba(255, 46, 56, 0.65); display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: 14px; font-weight: 700; backdrop-filter: blur(6px); }
+    .top-left, .top-center, .top-right { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+    .gps-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(255,255,255,0.14); font-size: 12px; font-weight: 800; cursor: pointer; }
+    .gps-dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+    .gps-dot.ok { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .main-area { position: relative; display: flex; align-items: stretch; justify-content: space-between; padding: 16px 20px; pointer-events: none; }
+    .left-panel { width: 245px; display: flex; flex-direction: column; gap: 14px; pointer-events: auto; z-index: 3; }
+    .clock-card { background: repeating-linear-gradient(-45deg, rgba(255,255,255,0.03) 0 2px, rgba(8,12,22,0.9) 2px 6px); border: 2px solid rgba(255,255,255,0.22); border-radius: 14px; padding: 14px 16px; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+    .clock-time { font-size: 52px; font-weight: 900; font-style: italic; line-height: 1; font-variant-numeric: tabular-nums; }
+    .clock-date { margin-top: 6px; font-size: 16px; font-weight: 700; color: #e2e8f0; }
+    .action-btn { height: 66px; display: flex; align-items: center; gap: 14px; padding: 0 18px; background: linear-gradient(90deg, rgba(12,18,30,0.94), rgba(18,25,40,0.88)); border-radius: 12px; border: 2px solid var(--btn-color, var(--cyan)); color: #fff; font-size: 22px; font-weight: 800; cursor: pointer; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+    .action-btn svg { width: 28px; height: 28px; stroke: var(--btn-color); fill: none; stroke-width: 2.3; }
+    .btn-nav { --btn-color: #00d2ff; } .btn-voice { --btn-color: #ff2e38; } .btn-radio { --btn-color: #facc15; }
+    .retro-badge { margin-top: auto; font-weight: 900; font-style: italic; font-size: 16px; letter-spacing: 1px; padding-left: 6px; }
+    .right-cluster-wrap { position: absolute; right: 22px; top: 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; pointer-events: auto; z-index: 4; touch-action: none; }
+    .speed-dial { width: 268px; height: 268px; border-radius: 50%; position: relative; background: radial-gradient(circle at 50% 50%, #0d1526 52%, #09101f 68%, #04070d 100%); border: 4px solid rgba(255,255,255,0.14); box-shadow: 0 0 0 3px rgba(0,210,255,0.45), 0 14px 36px rgba(0,0,0,0.72); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .speed-dial svg.gauge-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .speed-readout { position: relative; z-index: 2; text-align: center; margin-top: 8px; }
+    .speed-num { font-size: 74px; font-weight: 900; font-style: italic; line-height: 0.95; font-variant-numeric: tabular-nums; }
+    .speed-unit { font-size: 19px; font-weight: 800; color: #cbd5e1; }
+    .speed-state { margin-top: 6px; font-size: 12px; font-weight: 700; color: #93c5fd; }
+    .gear-card { width: 210px; background: rgba(9,13,22,0.90); border: 2px solid rgba(250,204,21,0.65); border-radius: 10px; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+    .gear-letter { font-size: 40px; font-weight: 900; line-height: 1; }
+    .gear-meta { text-align: right; font-size: 12px; font-weight: 800; color: #cbd5e1; }
+    .gear-meta span { color: #facc15; }
+    .dock-bar { background: rgba(7,10,18,0.94); border-top: 2px solid rgba(255,255,255,0.14); display: grid; grid-template-columns: repeat(7, 1fr); padding: 6px 10px; gap: 6px; }
+    .dock-btn { background: transparent; border: 1px solid transparent; border-radius: 10px; color: #f1f5f9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .dock-btn.active { background: linear-gradient(180deg, rgba(255,46,56,0.35), rgba(140,15,25,0.25)); border-color: rgba(255,46,56,0.85); }
+    .dock-btn svg { width: 24px; height: 24px; }
+  </style>
+</head>
+<body>
+  <img id="bgAsset" src="./topgear_bg.png" alt="Fondo Top Gear" onerror="window.__useCanvasSkyFallback = true; this.style.display = 'none';" />
+  <canvas id="roadCanvas"></canvas>
+  <div class="cockpit">
+    <header class="top-bar">
+      <div class="top-left"><span>📍 MÉGANE II HB • BOGOTÁ • <span id="altTop">2.640 m</span></span></div>
+      <div class="top-center"><span id="topClock">19:18 • dom, 27 de dic</span></div>
+      <div class="top-right">
+        <span id="weatherTop">--°C • Cargando...</span>
+        <span class="gps-pill" onclick="toggleTestMode()"><span class="gps-dot" id="gpsDot"></span><span id="gpsText">GPS...</span></span>
+      </div>
+    </header>
+    <main class="main-area">
+      <aside class="left-panel">
+        <div class="clock-card"><div class="clock-time" id="bigClock">19:18</div><div class="clock-date" id="bigDate">Dom, 27 Dic</div></div>
+        <button class="action-btn btn-nav" onclick="openApp('maps')"><svg viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg><span>Navegar</span></button>
+        <button class="action-btn btn-voice" onclick="openApp('voice')"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg><span>Voz</span></button>
+        <button class="action-btn btn-radio" onclick="openApp('radio')"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 2l-9 5"/><circle cx="16.5" cy="14" r="2.5"/><line x1="6" y1="12" x2="11" y2="12"/><line x1="6" y1="16" x2="11" y2="16"/></svg><span>Radio</span></button>
+        <div class="retro-badge">TOP GEAR</div>
+      </aside>
+      <section class="right-cluster-wrap" id="speedCluster">
+        <div class="speed-dial">
+          <svg class="gauge-svg" viewBox="0 0 268 268">
+            <defs><linearGradient id="arcGrad" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#00d2ff"/><stop offset="55%" stop-color="#facc15"/><stop offset="100%" stop-color="#ff2e38"/></linearGradient></defs>
+            <path d="M 46 210 A 110 110 0 1 1 222 210" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="14" stroke-linecap="round"/>
+            <path id="speedArc" d="M 46 210 A 110 110 0 1 1 222 210" fill="none" stroke="url(#arcGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="480" stroke-dashoffset="480"/>
+            <g id="speedNeedle" transform="rotate(-128 134 134)"><line x1="134" y1="134" x2="134" y2="38" stroke="#ff2e38" stroke-width="4.5" stroke-linecap="round"/><circle cx="134" cy="134" r="9" fill="#0f172a" stroke="#00d2ff" stroke-width="2.5"/></g>
+          </svg>
+          <div class="speed-readout"><div class="speed-num" id="speedVal">0</div><div class="speed-unit">km/h</div><div class="speed-state" id="speedState">Vehículo Detenido</div></div>
+        </div>
+        <div class="gear-card"><div class="gear-letter" id="gearVal">N</div><div class="gear-meta"><div>RUMBO <span id="headingVal">N</span></div><div>GPS <span id="accVal">-- m</span></div></div></div>
+      </section>
+    </main>
+    <footer class="dock-bar">
+      <button class="dock-btn active" onclick="openApp('radio')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 2l-9 5"/><circle cx="16.5" cy="14" r="2.5"/></svg><span>Radio</span></button>
+      <button class="dock-btn" onclick="openApp('bt')"><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg><span>BT</span></button>
+      <button class="dock-btn" onclick="openApp('phone')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.81.32 1.6.59 2.36a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.76.27 1.55.47 2.36.59A2 2 0 0 1 22 16.92z"/></svg><span>Teléfono</span></button>
+      <button class="dock-btn" onclick="openApp('spotify')"><svg viewBox="0 0 24 24" fill="#22c55e"><circle cx="12" cy="12" r="10"/><path d="M7.5 10.5c3-1 6.5-.8 9.2.6M8.2 13.5c2.4-.8 5.2-.6 7.4.5M9 16.3c1.8-.6 4-.5 5.6.4" stroke="#070a10" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span>Spotify</span></button>
+      <button class="dock-btn" onclick="openApp('youtube')"><svg viewBox="0 0 24 24" fill="#ef4444"><rect x="2" y="5" width="20" height="14" rx="4"/><polygon points="10,9 16,12 10,15" fill="#fff"/></svg><span>YouTube</span></button>
+      <button class="dock-btn" onclick="openApp('whatsapp')"><svg viewBox="0 0 24 24" fill="#22c55e"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.8 4.9-1.3A10 10 0 1 0 12 2z"/></svg><span>WhatsApp</span></button>
+      <button class="dock-btn" onclick="openApp('apps')"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Apps</span></button>
+    </footer>
+  </div>
+  <script>
+    const DRAW_FALLBACK_CAR = true;
+    function openApp(t){ if(window.AndroidCar?.openApp) window.AndroidCar.openApp(t); }
+    function updateClock(){
+      const n=new Date(), hh=String(n.getHours()).padStart(2,'0'), mm=String(n.getMinutes()).padStart(2,'0');
+      const d=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'], m=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+      const ds=`${d[n.getDay()]}, ${n.getDate()} ${m[n.getMonth()]}`;
+      bigClock.textContent=`${hh}:${mm}`; bigDate.textContent=ds; topClock.textContent=`${hh}:${mm} • ${ds.toLowerCase()}`;
+    }
+    updateClock(); setInterval(updateClock,1000);
+    try{ const s=localStorage.getItem('mg_weather'); if(s) weatherTop.textContent=s; }catch(e){}
+    function fetchWeather(lat=4.6097,lon=-74.0817){
+      const x=new XMLHttpRequest();
+      x.open('GET',`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&timezone=auto`,true);
+      x.timeout=6000;
+      x.onreadystatechange=()=>{ if(x.readyState===4 && x.status===200){ try{ const r=JSON.parse(x.responseText); const t=Math.round(r.current.temperature_2m); const c=r.current.weather_code; const txt=`${t}°C • ${c<=1?'☀️ Despejado':c<=3?'⛅ Nublado':'🌧️ Lluvia'}`; weatherTop.textContent=txt; localStorage.setItem('mg_weather',txt); return; }catch(e){} setTimeout(()=>fetchWeather(lat,lon),20000); } };
+      x.onerror=x.ontimeout=()=>setTimeout(()=>fetchWeather(lat,lon),20000); x.send();
+    }
+    fetchWeather(); setInterval(fetchWeather,900000);
+    let currentSpeed=0, demoMode=false, demoTimer=null;
+    const gear=k=>k<2?'N':k<22?'1':k<42?'2':k<68?'3':k<96?'4':'5';
+    const dirTxt=d=>['N','NE','E','SE','S','SO','O','NO'][Math.round((((d%360)+360)%360)/45)%8];
+    window.updateGps=(sp,alt,br,acc,ok)=>{
+      if(demoMode) return;
+      const s=Math.max(0,Math.min(200,Math.round(sp||0))); applySpeed(s);
+      gpsDot.classList.toggle('ok',!!ok); gpsText.textContent=ok?'GPS OK':'SIN GPS';
+      if(alt>0) altTop.textContent=`${Math.round(alt).toLocaleString('es-CO')} m`;
+      if(typeof br==='number'&&s>=3) headingVal.textContent=dirTxt(br);
+      if(acc>0) accVal.textContent=`${Math.round(acc)} m`;
+    };
+    function applySpeed(s){
+      currentSpeed=s; speedVal.textContent=s; gearVal.textContent=gear(s);
+      speedState.textContent=s<2?'Vehículo Detenido':'En Movimiento';
+      const p=Math.max(0,Math.min(1,s/200));
+      speedArc.setAttribute('stroke-dashoffset',String(480-p*480));
+      speedNeedle.setAttribute('transform',`rotate(${-128+p*256} 134 134)`);
+    }
+    function toggleTestMode(){
+      demoMode=!demoMode;
+      if(demoMode){ let dir=1,s=0; gpsText.textContent='DEMO'; demoTimer=setInterval(()=>{ s+=dir*4; if(s>=140)dir=-1; if(s<=0)dir=1; applySpeed(s); },120); }
+      else{ clearInterval(demoTimer); applySpeed(0); gpsText.textContent='GPS...'; }
+    }
+    (function(){
+      const el=speedCluster;
+      try{ const p=JSON.parse(localStorage.getItem('mg_cluster_pos')||'null'); if(p){ el.style.left=p.x+'px'; el.style.top=p.y+'px'; el.style.right='auto'; } }catch(e){}
+      let drag=false,sx=0,sy=0,ox=0,oy=0;
+      el.onpointerdown=e=>{ drag=true; const r=el.getBoundingClientRect(); sx=e.clientX; sy=e.clientY; ox=r.left; oy=r.top; el.setPointerCapture(e.pointerId); };
+      el.onpointermove=e=>{ if(!drag)return; el.style.left=Math.max(255,Math.min(innerWidth-el.offsetWidth-6,ox+e.clientX-sx))+'px'; el.style.top=Math.max(50,Math.min(innerHeight-el.offsetHeight-84,oy+e.clientY-sy))+'px'; el.style.right='auto'; };
+      el.onpointerup=()=>{ if(!drag)return; drag=false; const r=el.getBoundingClientRect(); localStorage.setItem('mg_cluster_pos',JSON.stringify({x:Math.round(r.left),y:Math.round(r.top)})); };
+    })();
+    const ctx=roadCanvas.getContext('2d');
+    const resize=()=>{ roadCanvas.width=innerWidth; roadCanvas.height=innerHeight; };
+    addEventListener('resize',resize); resize();
+    let offset=0;
+    function drawScene(){
+      const w=roadCanvas.width, h=roadCanvas.height, hz=Math.floor(h*0.44);
+      ctx.clearRect(0,0,w,h);
+      if(window.__useCanvasSkyFallback){ const g=ctx.createLinearGradient(0,0,0,hz); g.addColorStop(0,'#0a3a8c'); g.addColorStop(1,'#3b9eff'); ctx.fillStyle=g; ctx.fillRect(0,0,w,hz); }
+      offset=(offset+(currentSpeed<2?0:0.04+(currentSpeed/120)*0.24))%2;
+      for(let y=hz;y<h;y++){
+        const p=(y-hz)/(h-hz), b=Math.floor(1/(p+0.06)+offset*2)%2, rh=w*0.04+w*0.33*Math.pow(p,1.05), cx=w*0.5, cw=4+26*p;
+        if(window.__useCanvasSkyFallback){ ctx.fillStyle=b?'#16a34a':'#15803d'; ctx.fillRect(0,y,w,1); }
+        if(currentSpeed>=2||window.__useCanvasSkyFallback){
+          ctx.fillStyle=b?'rgba(239,68,68,0.72)':'rgba(255,255,255,0.72)'; ctx.fillRect(cx-rh-cw,y,cw,1); ctx.fillRect(cx+rh,y,cw,1);
+          if(b){ ctx.fillStyle='rgba(226,232,240,0.78)'; const lw=2+8*p; ctx.fillRect(cx-rh*0.42,y,lw,1); ctx.fillRect(cx+rh*0.42,y,lw,1); }
+        }
+      }
+      if(DRAW_FALLBACK_CAR||window.__useCanvasSkyFallback){
+        const by=h*0.72+(currentSpeed>=2?Math.sin(performance.now()*0.025)*1.5:0);
+        ctx.save(); ctx.translate(w*0.5,by);
+        ctx.fillStyle='rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(0,34,62,12,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#dc2626'; ctx.beginPath(); ctx.roundRect(-52,-8,104,38,10); ctx.fill();
+        ctx.fillStyle='#b91c1c'; ctx.beginPath(); ctx.roundRect(-38,-32,76,26,8); ctx.fill();
+        ctx.fillStyle='#0f172a'; ctx.beginPath(); ctx.roundRect(-30,-27,60,16,4); ctx.fill();
+        ctx.fillStyle='#ff4d4d'; ctx.fillRect(-46,0,22,10); ctx.fillRect(24,0,22,10);
+        ctx.fillStyle='#f8fafc'; ctx.fillRect(-16,12,32,10);
+        ctx.fillStyle='#020617'; ctx.fillRect(-48,26,18,12); ctx.fillRect(30,26,18,12);
+        ctx.restore();
+      }
+      requestAnimationFrame(drawScene);
+    }
+    drawScene();
+  </script>
+</body>
+</html>
