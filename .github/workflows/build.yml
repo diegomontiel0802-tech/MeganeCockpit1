@@ -29,7 +29,7 @@ jobs:
             done
           fi
 
-      - name: Generate Top Gear Q8Max index.html (Radio Online + Night Beams + Auto-Scale)
+      - name: Generate Top Gear Q8Max index.html (Full 3D Road + Radio Online + Auto-Scale)
         run: |
           mkdir -p app/src/main/assets
           cat << 'EOF' > app/src/main/assets/index.html
@@ -397,7 +397,7 @@ jobs:
                 });
               })();
 
-              /* ===== PISTA ANIMADA + FAROLAS DELANTERAS EN MODO NOCHE ===== */
+              /* ===== PISTA 3D COMPLETA + FAROLAS DELANTERAS EN MODO NOCHE ===== */
               const canvas=document.getElementById('roadCanvas'), ctx=canvas.getContext('2d');
               function resize(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
               window.addEventListener('resize',resize); resize();
@@ -417,21 +417,29 @@ jobs:
                 const step = currentSpeed < 2 ? 0 : (0.04 + (currentSpeed / 120) * 0.24);
                 offset = (offset + step) % 2;
 
-                // Líneas de carretera y bordes (alineados a tu imagen)
-                for(let y=hz;y<h;y++){
-                  const p=(y-hz)/(h-hz), band=Math.floor(1/(p+0.06)+offset*2)%2;
-                  const rh=(w*0.025)+(w*0.285)*Math.pow(p,1.08), cx=w*0.50, cw=3+22*p;
-                  if(window.__useCanvasSkyFallback){ ctx.fillStyle=band?(isNight?'#052e16':'#16a34a'):(isNight?'#041f10':'#15803d'); ctx.fillRect(0,y,w,1); }
-                  if(currentSpeed>=2||window.__useCanvasSkyFallback){
-                    ctx.fillStyle=band?'rgba(239,68,68,0.68)':'rgba(255,255,255,0.68)';
-                    ctx.fillRect(cx-rh-cw,y,cw,1);
-                    ctx.fillRect(cx+rh,y,cw,1);
-                    if(band){
-                      ctx.fillStyle='rgba(226,232,240,0.75)';
-                      const lw=2+6*p;
-                      ctx.fillRect(cx-rh*0.36,y,lw,1);
-                      ctx.fillRect(cx+rh*0.36,y,lw,1);
-                    }
+                // Pista 3D completa sobre el horizonte (pasto, asfalto, bordes y líneas)
+                for (let y = hz; y < h; y++) {
+                  const p = (y - hz) / (h - hz);
+                  const band = Math.floor(1 / (p + 0.06) + offset * 2) % 2;
+                  const rh = (w * 0.025) + (w * 0.285) * Math.pow(p, 1.08);
+                  const cx = w * 0.50;
+                  const cw = 3 + 22 * p;
+
+                  ctx.fillStyle = band ? (isNight ? '#052e16' : '#16a34a') : (isNight ? '#041f10' : '#15803d');
+                  ctx.fillRect(0, y, w, 1);
+
+                  ctx.fillStyle = isNight ? '#111827' : '#334155';
+                  ctx.fillRect(cx - rh, y, rh * 2, 1);
+
+                  ctx.fillStyle = band ? 'rgba(239, 68, 68, 0.92)' : 'rgba(248, 250, 252, 0.92)';
+                  ctx.fillRect(cx - rh - cw, y, cw, 1);
+                  ctx.fillRect(cx + rh, y, cw, 1);
+
+                  if (band) {
+                    ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+                    const lw = 2 + 6 * p;
+                    ctx.fillRect(cx - rh * 0.36, y, lw, 1);
+                    ctx.fillRect(cx + rh * 0.36, y, lw, 1);
                   }
                 }
 
