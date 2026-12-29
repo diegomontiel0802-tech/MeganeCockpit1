@@ -29,7 +29,7 @@ jobs:
             done
           fi
 
-      - name: Generate Top Gear Q8Max index.html
+      - name: Generate Top Gear Q8Max index.html (Auto-Scale + car_bg.png)
         run: |
           mkdir -p app/src/main/assets
           cat << 'EOF' > app/src/main/assets/index.html
@@ -50,40 +50,94 @@ jobs:
               }
               * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
               html, body { width: 100vw; height: 100vh; overflow: hidden; background: var(--bg-dark); color: var(--text); font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+
+              /* ===== FONDO Y PISTA (SIEMPRE PANTALLA COMPLETA) ===== */
               #bgAsset { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 0; pointer-events: none; image-rendering: pixelated; }
               #roadCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; background: transparent; pointer-events: none; display: block; }
-              .cockpit { position: relative; z-index: 2; width: 100vw; height: 100vh; display: grid; grid-template-rows: 46px 1fr 78px; pointer-events: none; }
-              .cockpit > * { pointer-events: auto; }
+
+              /* ===== ESCENARIO AUTO-DIMENSIONABLE (1024x600 ESCALADO) ===== */
+              .scale-stage {
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                width: 1024px;
+                height: 600px;
+                transform: translate(-50%, -50%) scale(1);
+                transform-origin: center center;
+                z-index: 2;
+                display: grid;
+                grid-template-rows: 46px 1fr 78px;
+                pointer-events: none;
+              }
+              .scale-stage > * { pointer-events: auto; }
+
+              /* ===== BARRA SUPERIOR ===== */
               .top-bar { background: rgba(5, 8, 15, 0.92); border-bottom: 2px solid rgba(255, 46, 56, 0.72); display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: 14px; font-weight: 800; letter-spacing: 0.3px; backdrop-filter: blur(6px); }
-              .top-left, .top-center, .top-right { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+              .top-left, .top-center, .top-right { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
               .top-pin { color: #ff4d56; font-weight: 900; }
               .gps-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(255, 255, 255, 0.16); font-size: 12px; font-weight: 900; cursor: pointer; }
               .gps-dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; }
               .gps-dot.ok { background: #22c55e; box-shadow: 0 0 9px #22c55e; }
+
+              /* ===== ÁREA CENTRAL ===== */
               .main-area { position: relative; display: flex; align-items: stretch; justify-content: space-between; padding: 14px 20px; pointer-events: none; }
-              .left-panel { width: 248px; display: flex; flex-direction: column; gap: 12px; pointer-events: auto; z-index: 3; }
+
+              /* ===== CARRO REAL (car_bg.png) ===== */
+              .car-wrap {
+                position: absolute;
+                bottom: 12px;
+                left: 50%;
+                margin-left: -108px;
+                width: 216px;
+                text-align: center;
+                z-index: 2;
+                pointer-events: none;
+                transition: transform 0.12s ease-out;
+                transform-origin: center bottom;
+              }
+              .car-shadow {
+                position: absolute;
+                bottom: 8px;
+                left: 50%;
+                margin-left: -72px;
+                width: 144px;
+                height: 14px;
+                border-radius: 50%;
+                background: rgba(0, 0, 0, 0.58);
+              }
+              .car-img {
+                position: relative;
+                width: 204px;
+                max-height: 146px;
+                object-fit: contain;
+                filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.72));
+              }
+
+              /* ===== PANEL IZQUIERDO ===== */
+              .left-panel { width: 248px; display: flex; flex-direction: column; gap: 11px; pointer-events: auto; z-index: 3; }
               .clock-card { background: repeating-linear-gradient(-45deg, rgba(255,255,255,0.03) 0 2px, rgba(8,12,22,0.92) 2px 6px); border: 2px solid rgba(255, 255, 255, 0.28); border-radius: 14px; padding: 12px 16px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65); clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
               .clock-time { font-size: 54px; font-weight: 900; font-style: italic; line-height: 0.98; letter-spacing: -1px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 12px rgba(0, 210, 255, 0.28); }
               .clock-date { margin-top: 6px; font-size: 17px; font-weight: 700; color: #e2e8f0; }
-              .action-btn { height: 66px; display: flex; align-items: center; gap: 14px; padding: 0 18px; background: linear-gradient(90deg, rgba(10, 16, 28, 0.95), rgba(18, 26, 42, 0.90)); border-radius: 12px; border: 2.5px solid var(--btn-color, var(--cyan)); color: #ffffff; font-size: 24px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.58), inset 0 0 14px color-mix(in srgb, var(--btn-color) 28%, transparent); clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); transition: transform 0.08s ease, filter 0.12s ease; }
+              .action-btn { height: 64px; display: flex; align-items: center; gap: 14px; padding: 0 18px; background: linear-gradient(90deg, rgba(10, 16, 28, 0.95), rgba(18, 26, 42, 0.90)); border-radius: 12px; border: 2.5px solid var(--btn-color, var(--cyan)); color: #ffffff; font-size: 23px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.58), inset 0 0 14px color-mix(in srgb, var(--btn-color) 28%, transparent); clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); transition: transform 0.08s ease, filter 0.12s ease; }
               .action-btn:active { transform: scale(0.97); filter: brightness(1.22); }
               .action-btn svg { width: 28px; height: 28px; flex-shrink: 0; stroke: var(--btn-color); fill: none; stroke-width: 2.4; }
               .btn-nav { --btn-color: #00d2ff; }
               .btn-voice { --btn-color: #ff2e38; }
               .btn-radio { --btn-color: #facc15; }
               .topgear-logo { margin-top: auto; padding-left: 8px; font-weight: 900; font-style: italic; font-size: 26px; letter-spacing: 1px; color: #f8fafc; text-shadow: -2px -2px 0 #0b132b, 2px -2px 0 #0b132b, -2px 2px 0 #0b132b, 2px 2px 0 #ff2e38, 0 0 14px rgba(255, 46, 56, 0.65); }
-              .right-cluster-wrap { position: absolute; right: 22px; top: 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: auto; z-index: 4; touch-action: none; }
+
+              /* ===== TACÓMETRO DERECHO ARRASTRABLE ===== */
+              .right-cluster-wrap { position: absolute; right: 20px; top: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: auto; z-index: 4; touch-action: none; }
               .speed-dial { width: 286px; height: 286px; border-radius: 50%; position: relative; background: radial-gradient(circle at 50% 48%, #0c1220 48%, #070b14 70%, #020408 100%); border: 5px solid #2a3342; box-shadow: 0 0 0 2px #0f172a, 0 0 0 4px rgba(0, 210, 255, 0.55), 0 0 22px rgba(0, 210, 255, 0.25), 0 14px 36px rgba(0, 0, 0, 0.85), inset 0 0 28px rgba(0, 210, 255, 0.22); display: flex; flex-direction: column; align-items: center; justify-content: center; }
               .speed-dial::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.12); pointer-events: none; }
               .speed-dial svg.gauge-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
               .rpm-num { position: absolute; font-size: 16px; font-weight: 900; font-style: italic; color: #f8fafc; text-shadow: 0 2px 6px #000; pointer-events: none; }
               .rpm-0 { left: 52px; bottom: 54px; }
               .rpm-2 { left: 32px; top: 136px; }
-              .rpm-2b { left: 54px; top: 92px; font-size: 15px; }
-              .rpm-3 { left: 82px; top: 58px; }
+              .rpm-3 { left: 68px; top: 72px; }
               .rpm-4 { left: 136px; top: 38px; }
-              .rpm-5 { right: 82px; top: 58px; }
-              .rpm-6 { right: 48px; top: 96px; font-size: 15px; }
+              .rpm-5 { right: 72px; top: 68px; }
+              .rpm-6 { right: 40px; top: 112px; color: #ff5964; }
               .rpm-7 { right: 32px; bottom: 102px; color: #ff3b47; }
               .rpm-8 { right: 56px; bottom: 54px; color: #ff1e27; }
               .speed-readout { position: relative; z-index: 2; text-align: center; margin-top: 10px; }
@@ -93,11 +147,15 @@ jobs:
               .gear-card { width: 224px; background: rgba(9, 13, 22, 0.92); border: 2px solid rgba(250, 204, 21, 0.72); border-radius: 10px; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.62); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
               .gear-letter { font-size: 42px; font-weight: 900; line-height: 1; color: #f8fafc; font-variant-numeric: tabular-nums; }
               .gear-meta { text-align: right; font-size: 15px; font-weight: 900; line-height: 1.15; color: #f8fafc; font-variant-numeric: tabular-nums; }
+
+              /* ===== DOCK INFERIOR ===== */
               .dock-bar { background: rgba(7, 10, 18, 0.96); border-top: 2px solid rgba(255, 255, 255, 0.16); display: grid; grid-template-columns: repeat(7, 1fr); align-items: stretch; padding: 6px 10px; gap: 6px; }
               .dock-btn { background: transparent; border: 1px solid transparent; border-radius: 10px; color: #f1f5f9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 700; cursor: pointer; transition: background 0.12s ease, transform 0.08s ease; }
               .dock-btn.active { background: linear-gradient(180deg, rgba(255, 46, 56, 0.38), rgba(140, 15, 25, 0.25)); border-color: rgba(255, 46, 56, 0.9); box-shadow: inset 0 0 12px rgba(255, 46, 56, 0.38); }
               .dock-btn:active { transform: scale(0.95); background: rgba(255, 255, 255, 0.12); }
               .dock-btn svg { width: 24px; height: 24px; }
+
+              /* ===== MODAL DE APPS INSTALADAS ===== */
               .modal { position: fixed; inset: 0; background: rgba(4, 6, 10, 0.96); display: none; flex-direction: column; padding: 18px; z-index: 1000; }
               .modal.open { display: flex; }
               .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.14); padding-bottom: 10px; }
@@ -110,13 +168,20 @@ jobs:
           <body>
             <img id="bgAsset" src="./topgear_bg.png" alt="Fondo Top Gear" onerror="window.__useCanvasSkyFallback = true; this.style.display = 'none';" />
             <canvas id="roadCanvas"></canvas>
-            <div class="cockpit">
+
+            <div class="scale-stage" id="scaleStage">
               <header class="top-bar">
                 <div class="top-left"><span class="top-pin">📍</span><span>MÉGANE II HB • BOGOTÁ • <span id="altTop">2.640 m</span></span></div>
                 <div class="top-center"><span id="topClock">19:18 • dom, 27 de dic</span></div>
                 <div class="top-right"><span id="weatherTop">18°C ☀️ Despejado</span><span class="gps-pill" onclick="toggleTestMode()" title="Tocar para modo DEMO"><span class="gps-dot ok" id="gpsDot"></span><span id="gpsText">GPS OK</span></span></div>
               </header>
+
               <main class="main-area">
+                <div class="car-wrap" id="carWrap">
+                  <div class="car-shadow"></div>
+                  <img class="car-img" src="./car_bg.png" alt="Renault Mégane II" onerror="this.src='./car_bg_transparent.png';this.onerror=function(){this.src='./car_bg.jpg';};" />
+                </div>
+
                 <aside class="left-panel">
                   <div class="clock-card"><div class="clock-time" id="bigClock">19:18</div><div class="clock-date" id="bigDate">Dom, 27 Dic</div></div>
                   <button class="action-btn btn-nav" onclick="handleNav()"><svg viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg><span>Navegar</span></button>
@@ -124,6 +189,7 @@ jobs:
                   <button class="action-btn btn-radio" onclick="openApp('radio')"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 2l-9 5"/><circle cx="16.5" cy="14" r="2.5"/><line x1="6" y1="12" x2="11" y2="12"/><line x1="6" y1="16" x2="11" y2="16"/></svg><span>Radio</span></button>
                   <div class="topgear-logo">TOP GEAR</div>
                 </aside>
+
                 <section class="right-cluster-wrap" id="speedCluster">
                   <div class="speed-dial">
                     <svg class="gauge-svg" viewBox="0 0 286 286">
@@ -147,11 +213,10 @@ jobs:
                     </svg>
                     <span class="rpm-num rpm-0">0</span>
                     <span class="rpm-num rpm-2">2</span>
-                    <span class="rpm-num rpm-2b">2</span>
                     <span class="rpm-num rpm-3">3</span>
                     <span class="rpm-num rpm-4">4</span>
                     <span class="rpm-num rpm-5">5</span>
-                    <span class="rpm-num rpm-6">5</span>
+                    <span class="rpm-num rpm-6">6</span>
                     <span class="rpm-num rpm-7">7</span>
                     <span class="rpm-num rpm-8">8</span>
                     <div class="speed-readout">
@@ -163,6 +228,7 @@ jobs:
                   <div class="gear-card"><div class="gear-letter" id="gearVal">N</div><div class="gear-meta"><div>3/3</div><div>3/3</div></div></div>
                 </section>
               </main>
+
               <footer class="dock-bar">
                 <button class="dock-btn active" onclick="openApp('radio')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 2l-9 5"/><circle cx="16.5" cy="14" r="2.5"/></svg><span>Radio</span></button>
                 <button class="dock-btn" onclick="openApp('bluetooth')"><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg><span>BT</span></button>
@@ -173,9 +239,26 @@ jobs:
                 <button class="dock-btn" onclick="openAppsModal()"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Apps</span></button>
               </footer>
             </div>
+
             <div class="modal" id="appsModal"><div class="modal-head"><h3>Aplicaciones instaladas</h3><button class="modal-close" onclick="closeAppsModal()">Cerrar</button></div><div class="apps-grid" id="appsGrid"></div></div>
+
             <script>
-              const DRAW_FALLBACK_CAR = true;
+              const DRAW_FALLBACK_CAR = false;
+              let uiScale = 1;
+
+              /* ===== AUTO-ESCALA PARA CELULAR Y PANTALLA ANDROID ===== */
+              function autoScaleUI() {
+                const stage = document.getElementById('scaleStage');
+                if (!stage) return;
+                const sx = window.innerWidth / 1024;
+                const sy = window.innerHeight / 600;
+                uiScale = Math.min(sx, sy);
+                stage.style.transform = `translate(-50%, -50%) scale(${uiScale})`;
+              }
+              window.addEventListener('resize', autoScaleUI);
+              window.addEventListener('orientationchange', () => setTimeout(autoScaleUI, 120));
+              autoScaleUI();
+
               function openApp(t){ try{ if(window.AndroidCar&&typeof window.AndroidCar.openApp==='function') window.AndroidCar.openApp(t); else if(window.AndroidCar&&typeof window.AndroidCar.launchPackage==='function') window.AndroidCar.launchPackage(t); }catch(e){} }
               function handleNav(){ try{ if(window.AndroidCar&&typeof window.AndroidCar.openZLinkSplitScreen==='function'){ window.AndroidCar.openZLinkSplitScreen(); return; } }catch(e){} openApp('maps'); }
               function handleVoice(){ try{ if(window.AndroidCar&&typeof window.AndroidCar.startVoice==='function'){ window.AndroidCar.startVoice(); return; } }catch(e){} openApp('voice'); }
@@ -194,7 +277,28 @@ jobs:
               window.updateGps=function(sp,alt,br,acc,ok){ if(demoMode) return; applySpeed(Math.max(0,Math.min(200,Math.round(sp||0)))); document.getElementById('gpsDot').classList.toggle('ok',!!ok); document.getElementById('gpsText').textContent=ok?'GPS OK':'SIN GPS'; if(alt&&alt>0) document.getElementById('altTop').textContent=`${Math.round(alt).toLocaleString('es-CO')} m`; };
               window.updateTelemetry=function(kmh,alt){ window.updateGps(kmh,alt,0,10,true); };
               function toggleTestMode(){ demoMode=!demoMode; if(demoMode){ let dir=1,s=0; document.getElementById('gpsText').textContent='DEMO'; demoTimer=setInterval(()=>{ s+=dir*4; if(s>=140)dir=-1; if(s<=0)dir=1; applySpeed(s); },120); } else { clearInterval(demoTimer); applySpeed(0); document.getElementById('gpsText').textContent='GPS OK'; } }
-              (function(){ const el=document.getElementById('speedCluster'); try{ const p=JSON.parse(localStorage.getItem('mg_cluster_pos')||'null'); if(p){ el.style.left=p.x+'px'; el.style.top=p.y+'px'; el.style.right='auto'; } }catch(e){} let drag=false,sx=0,sy=0,ox=0,oy=0; el.addEventListener('pointerdown',e=>{ drag=true; const r=el.getBoundingClientRect(); sx=e.clientX; sy=e.clientY; ox=r.left; oy=r.top; el.setPointerCapture(e.pointerId); }); el.addEventListener('pointermove',e=>{ if(!drag)return; el.style.left=Math.max(255,Math.min(innerWidth-el.offsetWidth-6,ox+(e.clientX-sx)))+'px'; el.style.top=Math.max(50,Math.min(innerHeight-el.offsetHeight-84,oy+(e.clientY-sy)))+'px'; el.style.right='auto'; }); el.addEventListener('pointerup',()=>{ if(!drag)return; drag=false; const r=el.getBoundingClientRect(); localStorage.setItem('mg_cluster_pos',JSON.stringify({x:Math.round(r.left),y:Math.round(r.top)})); }); })();
+
+              /* ===== DRAG DEL TACÓMETRO (RESPETANDO LA ESCALA) ===== */
+              (function(){
+                const el=document.getElementById('speedCluster');
+                try{ const p=JSON.parse(localStorage.getItem('mg_cluster_pos_v2')||'null'); if(p){ el.style.left=p.x+'px'; el.style.top=p.y+'px'; el.style.right='auto'; } }catch(e){}
+                let drag=false, sx=0, sy=0, ox=0, oy=0;
+                el.addEventListener('pointerdown',e=>{ drag=true; sx=e.clientX; sy=e.clientY; ox=el.offsetLeft; oy=el.offsetTop; el.setPointerCapture(e.pointerId); });
+                el.addEventListener('pointermove',e=>{
+                  if(!drag) return;
+                  const dx=(e.clientX-sx)/uiScale, dy=(e.clientY-sy)/uiScale;
+                  el.style.left=Math.max(255,Math.min(1024-el.offsetWidth-6,ox+dx))+'px';
+                  el.style.top=Math.max(6,Math.min(476-el.offsetHeight-6,oy+dy))+'px';
+                  el.style.right='auto';
+                });
+                el.addEventListener('pointerup',()=>{
+                  if(!drag) return;
+                  drag=false;
+                  localStorage.setItem('mg_cluster_pos_v2',JSON.stringify({x:Math.round(el.offsetLeft),y:Math.round(el.offsetTop)}));
+                });
+              })();
+
+              /* ===== PISTA ANIMADA + REBOTE DE car_bg.png ===== */
               const canvas=document.getElementById('roadCanvas'), ctx=canvas.getContext('2d');
               function resize(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
               window.addEventListener('resize',resize); resize();
@@ -209,17 +313,10 @@ jobs:
                   if(window.__useCanvasSkyFallback){ ctx.fillStyle=band?'#16a34a':'#15803d'; ctx.fillRect(0,y,w,1); }
                   if(currentSpeed>=2||window.__useCanvasSkyFallback){ ctx.fillStyle=band?'rgba(239,68,68,0.72)':'rgba(255,255,255,0.72)'; ctx.fillRect(cx-rh-cw,y,cw,1); ctx.fillRect(cx+rh,y,cw,1); if(band){ ctx.fillStyle='rgba(226,232,240,0.78)'; const lw=2+8*p; ctx.fillRect(cx-rh*0.42,y,lw,1); ctx.fillRect(cx+rh*0.42,y,lw,1); } }
                 }
-                if(DRAW_FALLBACK_CAR||window.__useCanvasSkyFallback){
-                  const by=h*0.72+(currentSpeed>=2?Math.sin(performance.now()*0.025)*1.5:0);
-                  ctx.save(); ctx.translate(w*0.50,by);
-                  ctx.fillStyle='rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(0,34,62,12,0,0,Math.PI*2); ctx.fill();
-                  ctx.fillStyle='#dc2626'; ctx.beginPath(); ctx.roundRect(-52,-8,104,38,10); ctx.fill();
-                  ctx.fillStyle='#b91c1c'; ctx.beginPath(); ctx.roundRect(-38,-32,76,26,8); ctx.fill();
-                  ctx.fillStyle='#0f172a'; ctx.beginPath(); ctx.roundRect(-30,-27,60,16,4); ctx.fill();
-                  ctx.fillStyle='#ff4d4d'; ctx.fillRect(-46,0,22,10); ctx.fillRect(24,0,22,10);
-                  ctx.fillStyle='#f8fafc'; ctx.fillRect(-16,12,32,10);
-                  ctx.fillStyle='#020617'; ctx.fillRect(-48,26,18,12); ctx.fillRect(30,26,18,12);
-                  ctx.restore();
+                const cwEl=document.getElementById('carWrap');
+                if(cwEl){
+                  const bounce=currentSpeed>=2?Math.sin(performance.now()*0.025)*2.2:0;
+                  cwEl.style.transform=`translateY(${bounce}px)`;
                 }
                 requestAnimationFrame(drawScene);
               }
