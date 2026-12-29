@@ -29,7 +29,7 @@ jobs:
             done
           fi
 
-      - name: Generate Top Gear Q8Max index.html (Auto-Scale + car_bg.png)
+      - name: Generate Top Gear Q8Max index.html (Parallax + Day/Night + Auto-Scale)
         run: |
           mkdir -p app/src/main/assets
           cat << 'EOF' > app/src/main/assets/index.html
@@ -52,7 +52,8 @@ jobs:
               html, body { width: 100vw; height: 100vh; overflow: hidden; background: var(--bg-dark); color: var(--text); font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
 
               /* ===== FONDO Y PISTA (SIEMPRE PANTALLA COMPLETA) ===== */
-              #bgAsset { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 0; pointer-events: none; image-rendering: pixelated; }
+              #bgAsset { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 0; pointer-events: none; image-rendering: pixelated; transition: filter 0.35s ease; }
+              body.night-mode #bgAsset { filter: brightness(0.36) contrast(1.18) saturate(1.15) hue-rotate(12deg); }
               #roadCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; background: transparent; pointer-events: none; display: block; }
 
               /* ===== ESCENARIO AUTO-DIMENSIONABLE (1024x600 ESCALADO) ===== */
@@ -73,8 +74,26 @@ jobs:
 
               /* ===== BARRA SUPERIOR ===== */
               .top-bar { background: rgba(5, 8, 15, 0.92); border-bottom: 2px solid rgba(255, 46, 56, 0.72); display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: 14px; font-weight: 800; letter-spacing: 0.3px; backdrop-filter: blur(6px); }
-              .top-left, .top-center, .top-right { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+              .top-left, .top-center, .top-right { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
               .top-pin { color: #ff4d56; font-weight: 900; }
+              .mode-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 4px 10px;
+                border-radius: 999px;
+                background: rgba(30, 41, 59, 0.95);
+                border: 1px solid rgba(250, 204, 21, 0.55);
+                color: #fef08a;
+                font-size: 12px;
+                font-weight: 900;
+                cursor: pointer;
+              }
+              body.night-mode .mode-pill {
+                border-color: rgba(56, 189, 248, 0.75);
+                color: #bae6fd;
+                background: rgba(12, 22, 42, 0.95);
+              }
               .gps-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(255, 255, 255, 0.16); font-size: 12px; font-weight: 900; cursor: pointer; }
               .gps-dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; }
               .gps-dot.ok { background: #22c55e; box-shadow: 0 0 9px #22c55e; }
@@ -111,6 +130,10 @@ jobs:
                 max-height: 146px;
                 object-fit: contain;
                 filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.72));
+                transition: filter 0.35s ease;
+              }
+              body.night-mode .car-img {
+                filter: brightness(0.82) contrast(1.12) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.9));
               }
 
               /* ===== PANEL IZQUIERDO ===== */
@@ -173,7 +196,11 @@ jobs:
               <header class="top-bar">
                 <div class="top-left"><span class="top-pin">📍</span><span>MÉGANE II HB • BOGOTÁ • <span id="altTop">2.640 m</span></span></div>
                 <div class="top-center"><span id="topClock">19:18 • dom, 27 de dic</span></div>
-                <div class="top-right"><span id="weatherTop">18°C ☀️ Despejado</span><span class="gps-pill" onclick="toggleTestMode()" title="Tocar para modo DEMO"><span class="gps-dot ok" id="gpsDot"></span><span id="gpsText">GPS OK</span></span></div>
+                <div class="top-right">
+                  <span id="weatherTop">18°C ☀️ Despejado</span>
+                  <button class="mode-pill" id="modeBtn" onclick="toggleDayNight()" title="Cambiar Día/Noche">☀️ DÍA</button>
+                  <span class="gps-pill" onclick="toggleTestMode()" title="Tocar para modo DEMO"><span class="gps-dot ok" id="gpsDot"></span><span id="gpsText">GPS OK</span></span>
+                </div>
               </header>
 
               <main class="main-area">
@@ -243,8 +270,27 @@ jobs:
             <div class="modal" id="appsModal"><div class="modal-head"><h3>Aplicaciones instaladas</h3><button class="modal-close" onclick="closeAppsModal()">Cerrar</button></div><div class="apps-grid" id="appsGrid"></div></div>
 
             <script>
-              const DRAW_FALLBACK_CAR = false;
               let uiScale = 1;
+              let isNight = false;
+
+              /* ===== MODO DÍA / NOCHE ===== */
+              function applyDayNight(night) {
+                isNight = !!night;
+                document.body.classList.toggle('night-mode', isNight);
+                const btn = document.getElementById('modeBtn');
+                if (btn) btn.textContent = isNight ? '🌙 NOCHE' : '☀️ DÍA';
+                try { localStorage.setItem('mg_night_mode', isNight ? '1' : '0'); } catch (e) {}
+              }
+              function toggleDayNight() { applyDayNight(!isNight); }
+              try {
+                const savedNight = localStorage.getItem('mg_night_mode');
+                if (savedNight === '1') applyDayNight(true);
+                else if (savedNight === '0') applyDayNight(false);
+                else {
+                  const hr = new Date().getHours();
+                  applyDayNight(hr >= 18 || hr < 6);
+                }
+              } catch (e) {}
 
               /* ===== AUTO-ESCALA PARA CELULAR Y PANTALLA ANDROID ===== */
               function autoScaleUI() {
@@ -298,21 +344,99 @@ jobs:
                 });
               })();
 
-              /* ===== PISTA ANIMADA + REBOTE DE car_bg.png ===== */
+              /* ===== PISTA ANIMADA + PARALLAX EDIFICIOS/PALMERAS + MODO NOCHE ===== */
               const canvas=document.getElementById('roadCanvas'), ctx=canvas.getContext('2d');
               function resize(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
               window.addEventListener('resize',resize); resize();
               let offset=0;
-              function drawScene(){
-                const w=canvas.width, h=canvas.height, hz=Math.floor(h*0.44);
-                ctx.clearRect(0,0,w,h);
-                if(window.__useCanvasSkyFallback){ const sky=ctx.createLinearGradient(0,0,0,hz); sky.addColorStop(0,'#0a3a8c'); sky.addColorStop(1,'#3b9eff'); ctx.fillStyle=sky; ctx.fillRect(0,0,w,hz); }
-                offset=(offset+(currentSpeed<2?0:(0.04+(currentSpeed/120)*0.24)))%2;
-                for(let y=hz;y<h;y++){
-                  const p=(y-hz)/(h-hz), band=Math.floor(1/(p+0.06)+offset*2)%2, rh=(w*0.04)+(w*0.33)*Math.pow(p,1.05), cx=w*0.50, cw=4+26*p;
-                  if(window.__useCanvasSkyFallback){ ctx.fillStyle=band?'#16a34a':'#15803d'; ctx.fillRect(0,y,w,1); }
-                  if(currentSpeed>=2||window.__useCanvasSkyFallback){ ctx.fillStyle=band?'rgba(239,68,68,0.72)':'rgba(255,255,255,0.72)'; ctx.fillRect(cx-rh-cw,y,cw,1); ctx.fillRect(cx+rh,y,cw,1); if(band){ ctx.fillStyle='rgba(226,232,240,0.78)'; const lw=2+8*p; ctx.fillRect(cx-rh*0.42,y,lw,1); ctx.fillRect(cx+rh*0.42,y,lw,1); } }
+
+              function drawProp(type, x, baseY, scale, side) {
+                if (scale <= 0.08) return;
+                ctx.save();
+                ctx.translate(x, baseY);
+                ctx.scale(scale, scale);
+
+                if (type === 'palm') {
+                  ctx.fillStyle = isNight ? '#1c120e' : '#5c3a21';
+                  ctx.fillRect(-5, -90, 10, 90);
+                  ctx.fillStyle = isNight ? '#0a3320' : '#16a34a';
+                  for (let a = 0; a < 5; a++) {
+                    ctx.beginPath();
+                    ctx.ellipse(side * (a - 2) * 14, -92 + Math.abs(a - 2) * 6, 22, 6, (a - 2) * 0.25, 0, Math.PI * 2);
+                    ctx.fill();
+                  }
+                } else {
+                  const bh = 110;
+                  const bw = 54;
+                  ctx.fillStyle = isNight ? '#0f172a' : '#1e293b';
+                  ctx.fillRect(-bw / 2, -bh, bw, bh);
+                  ctx.fillStyle = isNight ? '#facc15' : '#38bdf8';
+                  for (let r = 0; r < 5; r++) {
+                    for (let c = 0; c < 3; c++) {
+                      ctx.fillRect(-bw / 2 + 8 + c * 14, -bh + 10 + r * 18, 8, 10);
+                    }
+                  }
                 }
+                ctx.restore();
+              }
+
+              function drawScene(){
+                const w=canvas.width, h=canvas.height, hz=Math.floor(h*0.56);
+                ctx.clearRect(0,0,w,h);
+
+                if(window.__useCanvasSkyFallback){
+                  const sky=ctx.createLinearGradient(0,0,0,hz);
+                  sky.addColorStop(0, isNight ? '#020617' : '#0a3a8c');
+                  sky.addColorStop(1, isNight ? '#0f172a' : '#3b9eff');
+                  ctx.fillStyle=sky; ctx.fillRect(0,0,w,hz);
+                }
+
+                const step = currentSpeed < 2 ? 0 : (0.04 + (currentSpeed / 120) * 0.24);
+                offset = (offset + step) % 2;
+
+                // Líneas de carretera y bordes (alineados a tu imagen)
+                for(let y=hz;y<h;y++){
+                  const p=(y-hz)/(h-hz), band=Math.floor(1/(p+0.06)+offset*2)%2;
+                  const rh=(w*0.025)+(w*0.285)*Math.pow(p,1.08), cx=w*0.50, cw=3+22*p;
+                  if(window.__useCanvasSkyFallback){ ctx.fillStyle=band?(isNight?'#052e16':'#16a34a'):(isNight?'#041f10':'#15803d'); ctx.fillRect(0,y,w,1); }
+                  if(currentSpeed>=2||window.__useCanvasSkyFallback){
+                    ctx.fillStyle=band?'rgba(239,68,68,0.68)':'rgba(255,255,255,0.68)';
+                    ctx.fillRect(cx-rh-cw,y,cw,1);
+                    ctx.fillRect(cx+rh,y,cw,1);
+                    if(band){
+                      ctx.fillStyle='rgba(226,232,240,0.75)';
+                      const lw=2+6*p;
+                      ctx.fillRect(cx-rh*0.36,y,lw,1);
+                      ctx.fillRect(cx+rh*0.36,y,lw,1);
+                    }
+                  }
+                }
+
+                // Edificios y palmeras laterales en movimiento (parallax)
+                if (currentSpeed >= 2) {
+                  for (let i = 0; i < 4; i++) {
+                    const z = ((offset * 0.5) + i * 0.25) % 1;
+                    const p = Math.pow(z, 2.2);
+                    const yBase = hz + p * (h - hz);
+                    const rh = (w * 0.025) + (w * 0.285) * Math.pow(p, 1.08);
+                    const scale = 0.22 + p * 1.45;
+                    const type = (i % 2 === 0) ? 'palm' : 'building';
+                    drawProp(type, w * 0.5 - rh - 36 * scale, yBase, scale, -1);
+                    drawProp(type, w * 0.5 + rh + 36 * scale, yBase, scale, 1);
+                  }
+                }
+
+                // Haces de luz de los faros en Modo Noche
+                if (isNight) {
+                  const glow = ctx.createRadialGradient(w * 0.5, h * 0.80, 12, w * 0.5, h * 0.62, w * 0.36);
+                  glow.addColorStop(0, 'rgba(255, 250, 210, 0.32)');
+                  glow.addColorStop(0.55, 'rgba(255, 240, 170, 0.12)');
+                  glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                  ctx.fillStyle = glow;
+                  ctx.fillRect(0, hz, w, h - hz);
+                }
+
+                // Rebote suave de car_bg.png
                 const cwEl=document.getElementById('carWrap');
                 if(cwEl){
                   const bounce=currentSpeed>=2?Math.sin(performance.now()*0.025)*2.2:0;
