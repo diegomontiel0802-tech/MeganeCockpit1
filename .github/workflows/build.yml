@@ -73,20 +73,22 @@ jobs:
               .btn-radio { --btn-color: #facc15; }
               .topgear-logo { margin-top: auto; padding-left: 8px; font-weight: 900; font-style: italic; font-size: 26px; letter-spacing: 1px; color: #f8fafc; text-shadow: -2px -2px 0 #0b132b, 2px -2px 0 #0b132b, -2px 2px 0 #0b132b, 2px 2px 0 #ff2e38, 0 0 14px rgba(255, 46, 56, 0.65); }
               .right-cluster-wrap { position: absolute; right: 22px; top: 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: auto; z-index: 4; touch-action: none; }
-              .speed-dial { width: 286px; height: 286px; border-radius: 50%; position: relative; background: radial-gradient(circle at 50% 50%, #0b1220 50%, #070d18 70%, #03050a 100%); border: 4px solid rgba(255, 255, 255, 0.16); box-shadow: 0 0 0 3px rgba(0, 210, 255, 0.48), 0 14px 36px rgba(0, 0, 0, 0.78), inset 0 0 26px rgba(0, 210, 255, 0.16); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+              .speed-dial { width: 286px; height: 286px; border-radius: 50%; position: relative; background: radial-gradient(circle at 50% 48%, #0c1220 48%, #070b14 70%, #020408 100%); border: 5px solid #2a3342; box-shadow: 0 0 0 2px #0f172a, 0 0 0 4px rgba(0, 210, 255, 0.55), 0 0 22px rgba(0, 210, 255, 0.25), 0 14px 36px rgba(0, 0, 0, 0.85), inset 0 0 28px rgba(0, 210, 255, 0.22); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+              .speed-dial::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.12); pointer-events: none; }
               .speed-dial svg.gauge-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-              .rpm-num { position: absolute; font-size: 16px; font-weight: 900; color: #f8fafc; text-shadow: 0 2px 5px #000; pointer-events: none; }
-              .rpm-0 { left: 48px; bottom: 58px; }
-              .rpm-2 { left: 32px; top: 138px; }
-              .rpm-3 { left: 60px; top: 68px; }
-              .rpm-4 { left: 134px; top: 38px; }
-              .rpm-5 { right: 64px; top: 68px; color: #ff5964; }
-              .rpm-6 { right: 36px; top: 120px; color: #ff3b47; }
-              .rpm-7 { right: 36px; bottom: 92px; color: #ff2e38; }
-              .rpm-8 { right: 62px; bottom: 56px; color: #ff1e27; }
-              .speed-readout { position: relative; z-index: 2; text-align: center; margin-top: 12px; }
-              .speed-num { font-size: 74px; font-weight: 900; font-style: italic; line-height: 0.92; color: #ffffff; font-variant-numeric: tabular-nums; text-shadow: 0 3px 16px rgba(0, 210, 255, 0.35); }
-              .speed-unit { font-size: 18px; font-weight: 800; color: #e2e8f0; margin-top: 2px; }
+              .rpm-num { position: absolute; font-size: 16px; font-weight: 900; font-style: italic; color: #f8fafc; text-shadow: 0 2px 6px #000; pointer-events: none; }
+              .rpm-0 { left: 52px; bottom: 54px; }
+              .rpm-2 { left: 32px; top: 136px; }
+              .rpm-2b { left: 54px; top: 92px; font-size: 15px; }
+              .rpm-3 { left: 82px; top: 58px; }
+              .rpm-4 { left: 136px; top: 38px; }
+              .rpm-5 { right: 82px; top: 58px; }
+              .rpm-6 { right: 48px; top: 96px; font-size: 15px; }
+              .rpm-7 { right: 32px; bottom: 102px; color: #ff3b47; }
+              .rpm-8 { right: 56px; bottom: 54px; color: #ff1e27; }
+              .speed-readout { position: relative; z-index: 2; text-align: center; margin-top: 10px; }
+              .speed-num { font-size: 76px; font-weight: 900; font-style: italic; line-height: 0.9; color: #ffffff; letter-spacing: -2px; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(255, 255, 255, 0.35), 0 4px 10px #000; }
+              .speed-unit { font-size: 19px; font-weight: 800; color: #e2e8f0; margin-top: 2px; }
               .rpm-sub { margin-top: 4px; font-size: 12px; font-weight: 800; color: #cbd5e1; letter-spacing: 0.6px; }
               .gear-card { width: 224px; background: rgba(9, 13, 22, 0.92); border: 2px solid rgba(250, 204, 21, 0.72); border-radius: 10px; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.62); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
               .gear-letter { font-size: 42px; font-weight: 900; line-height: 1; color: #f8fafc; font-variant-numeric: tabular-nums; }
@@ -125,13 +127,38 @@ jobs:
                 <section class="right-cluster-wrap" id="speedCluster">
                   <div class="speed-dial">
                     <svg class="gauge-svg" viewBox="0 0 286 286">
-                      <defs><linearGradient id="rpmArcGrad" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#00d2ff" /><stop offset="58%" stop-color="#38bdf8" /><stop offset="78%" stop-color="#facc15" /><stop offset="100%" stop-color="#ff2e38" /></linearGradient></defs>
-                      <path d="M 52 224 A 118 118 0 1 1 234 224" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="15" stroke-linecap="round"/>
-                      <path id="speedArc" d="M 52 224 A 118 118 0 1 1 234 224" fill="none" stroke="url(#rpmArcGrad)" stroke-width="15" stroke-linecap="round" stroke-dasharray="516" stroke-dashoffset="516"/>
-                      <g id="speedNeedle" transform="rotate(-128 143 143)"><line x1="143" y1="143" x2="143" y2="36" stroke="#ff2e38" stroke-width="5" stroke-linecap="round"/><circle cx="143" cy="143" r="10" fill="#0f172a" stroke="#00d2ff" stroke-width="2.5"/></g>
+                      <defs>
+                        <linearGradient id="rpmArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                          <stop offset="0%" stop-color="#009dff" />
+                          <stop offset="45%" stop-color="#38bdf8" />
+                          <stop offset="72%" stop-color="#e2e8f0" />
+                          <stop offset="86%" stop-color="#ff5e3a" />
+                          <stop offset="100%" stop-color="#ff1e27" />
+                        </linearGradient>
+                        <filter id="arcGlow">
+                          <feGaussianBlur stdDeviation="2.5" result="blur"/>
+                          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                        </filter>
+                      </defs>
+                      <circle cx="143" cy="143" r="118" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="11" stroke-dasharray="2.5 5.6" transform="rotate(142 143 143)" />
+                      <path d="M 192 36 A 118 118 0 0 1 236 220" fill="none" stroke="rgba(255, 35, 45, 0.85)" stroke-width="11" stroke-dasharray="2.8 5.4" />
+                      <path d="M 52 224 A 118 118 0 1 1 234 224" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10" stroke-linecap="round"/>
+                      <path id="speedArc" d="M 52 224 A 118 118 0 1 1 234 224" fill="none" stroke="url(#rpmArcGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="516" stroke-dashoffset="516" filter="url(#arcGlow)"/>
                     </svg>
-                    <span class="rpm-num rpm-0">0</span><span class="rpm-num rpm-2">2</span><span class="rpm-num rpm-3">3</span><span class="rpm-num rpm-4">4</span><span class="rpm-num rpm-5">5</span><span class="rpm-num rpm-6">6</span><span class="rpm-num rpm-7">7</span><span class="rpm-num rpm-8">8</span>
-                    <div class="speed-readout"><div class="speed-num" id="speedVal">0</div><div class="speed-unit">km/h</div><div class="rpm-sub">RPM x1000</div></div>
+                    <span class="rpm-num rpm-0">0</span>
+                    <span class="rpm-num rpm-2">2</span>
+                    <span class="rpm-num rpm-2b">2</span>
+                    <span class="rpm-num rpm-3">3</span>
+                    <span class="rpm-num rpm-4">4</span>
+                    <span class="rpm-num rpm-5">5</span>
+                    <span class="rpm-num rpm-6">5</span>
+                    <span class="rpm-num rpm-7">7</span>
+                    <span class="rpm-num rpm-8">8</span>
+                    <div class="speed-readout">
+                      <div class="speed-num" id="speedVal">0</div>
+                      <div class="speed-unit">km/h</div>
+                      <div class="rpm-sub">RPM x1000</div>
+                    </div>
                   </div>
                   <div class="gear-card"><div class="gear-letter" id="gearVal">N</div><div class="gear-meta"><div>3/3</div><div>3/3</div></div></div>
                 </section>
@@ -163,7 +190,7 @@ jobs:
               fetchWeather(); setInterval(fetchWeather,900000);
               let currentSpeed=0, demoMode=false, demoTimer=null;
               function estimateGear(k){ return k<2?'N':k<22?'1':k<45?'2':k<72?'3':k<105?'4':'D'; }
-              function applySpeed(s){ currentSpeed=s; document.getElementById('speedVal').textContent=s; document.getElementById('gearVal').textContent=estimateGear(s); const p=Math.max(0,Math.min(1,s/200)); document.getElementById('speedArc').setAttribute('stroke-dashoffset',String(516-p*516)); document.getElementById('speedNeedle').setAttribute('transform',`rotate(${-128+p*256} 143 143)`); }
+              function applySpeed(s){ currentSpeed=s; document.getElementById('speedVal').textContent=s; document.getElementById('gearVal').textContent=estimateGear(s); const p=Math.max(0,Math.min(1,s/200)); document.getElementById('speedArc').setAttribute('stroke-dashoffset',String(516-p*516)); }
               window.updateGps=function(sp,alt,br,acc,ok){ if(demoMode) return; applySpeed(Math.max(0,Math.min(200,Math.round(sp||0)))); document.getElementById('gpsDot').classList.toggle('ok',!!ok); document.getElementById('gpsText').textContent=ok?'GPS OK':'SIN GPS'; if(alt&&alt>0) document.getElementById('altTop').textContent=`${Math.round(alt).toLocaleString('es-CO')} m`; };
               window.updateTelemetry=function(kmh,alt){ window.updateGps(kmh,alt,0,10,true); };
               function toggleTestMode(){ demoMode=!demoMode; if(demoMode){ let dir=1,s=0; document.getElementById('gpsText').textContent='DEMO'; demoTimer=setInterval(()=>{ s+=dir*4; if(s>=140)dir=-1; if(s<=0)dir=1; applySpeed(s); },120); } else { clearInterval(demoTimer); applySpeed(0); document.getElementById('gpsText').textContent='GPS OK'; } }
