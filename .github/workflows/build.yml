@@ -29,7 +29,7 @@ jobs:
             done
           fi
 
-      - name: Generate Top Gear Q8Max index.html (Clean Night Headlights + Auto-Scale)
+      - name: Generate Top Gear Q8Max index.html (Radio Online + Night Beams + Auto-Scale)
         run: |
           mkdir -p app/src/main/assets
           cat << 'EOF' > app/src/main/assets/index.html
@@ -178,7 +178,7 @@ jobs:
               .dock-btn:active { transform: scale(0.95); background: rgba(255, 255, 255, 0.12); }
               .dock-btn svg { width: 24px; height: 24px; }
 
-              /* ===== MODAL DE APPS INSTALADAS ===== */
+              /* ===== MODALES (APPS Y RADIO) ===== */
               .modal { position: fixed; inset: 0; background: rgba(4, 6, 10, 0.96); display: none; flex-direction: column; padding: 18px; z-index: 1000; }
               .modal.open { display: flex; }
               .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.14); padding-bottom: 10px; }
@@ -186,6 +186,10 @@ jobs:
               .apps-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
               .app-item { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 14px 10px; text-align: center; font-size: 13px; font-weight: 600; cursor: pointer; }
               .app-item:active { background: rgba(0, 210, 255, 0.25); }
+              .radio-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+              .station-btn { background: rgba(255,255,255,0.08); border: 1.5px solid rgba(250, 204, 21, 0.55); border-radius: 12px; padding: 16px; color: #fff; font-size: 17px; font-weight: 800; cursor: pointer; text-align: left; }
+              .station-btn.playing { background: rgba(250, 204, 21, 0.28); border-color: #facc15; }
+              .radio-status { font-size: 14px; color: #cbd5e1; margin-top: 10px; }
             </style>
           </head>
           <body>
@@ -213,7 +217,7 @@ jobs:
                   <div class="clock-card"><div class="clock-time" id="bigClock">19:18</div><div class="clock-date" id="bigDate">Dom, 27 Dic</div></div>
                   <button class="action-btn btn-nav" onclick="handleNav()"><svg viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg><span>Navegar</span></button>
                   <button class="action-btn btn-voice" onclick="handleVoice()"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg><span>Voz</span></button>
-                  <button class="action-btn btn-radio" onclick="openApp('radio')"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 2l-9 5"/><circle cx="16.5" cy="14" r="2.5"/><line x1="6" y1="12" x2="11" y2="12"/><line x1="6" y1="16" x2="11" y2="16"/></svg><span>Radio</span></button>
+                  <button class="action-btn btn-radio" onclick="handleRadio()"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 2l-9 5"/><circle cx="16.5" cy="14" r="2.5"/><line x1="6" y1="12" x2="11" y2="12"/><line x1="6" y1="16" x2="11" y2="16"/></svg><span>Radio</span></button>
                   <div class="topgear-logo">TOP GEAR</div>
                 </aside>
 
@@ -257,7 +261,7 @@ jobs:
               </main>
 
               <footer class="dock-bar">
-                <button class="dock-btn active" onclick="openApp('radio')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 2l-9 5"/><circle cx="16.5" cy="14" r="2.5"/></svg><span>Radio</span></button>
+                <button class="dock-btn active" onclick="handleRadio()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 2l-9 5"/><circle cx="16.5" cy="14" r="2.5"/></svg><span>Radio</span></button>
                 <button class="dock-btn" onclick="openApp('bluetooth')"><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg><span>BT</span></button>
                 <button class="dock-btn" onclick="handlePhone()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.81.32 1.6.59 2.36a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.76.27 1.55.47 2.36.59A2 2 0 0 1 22 16.92z"/></svg><span>Teléfono</span></button>
                 <button class="dock-btn" onclick="openApp('spotify')"><svg viewBox="0 0 24 24" fill="#22c55e"><circle cx="12" cy="12" r="10"/><path d="M7.5 10.5c3-1 6.5-.8 9.2.6M8.2 13.5c2.4-.8 5.2-.6 7.4.5M9 16.3c1.8-.6 4-.5 5.6.4" stroke="#070a10" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span>Spotify</span></button>
@@ -267,7 +271,29 @@ jobs:
               </footer>
             </div>
 
-            <div class="modal" id="appsModal"><div class="modal-head"><h3>Aplicaciones instaladas</h3><button class="modal-close" onclick="closeAppsModal()">Cerrar</button></div><div class="apps-grid" id="appsGrid"></div></div>
+            <div class="modal" id="appsModal">
+              <div class="modal-head"><h3>Aplicaciones instaladas</h3><button class="modal-close" onclick="closeAppsModal()">Cerrar</button></div>
+              <div class="apps-grid" id="appsGrid"></div>
+            </div>
+
+            <div class="modal" id="radioModal">
+              <div class="modal-head">
+                <h3>📻 Radio FM / Online</h3>
+                <button class="modal-close" onclick="closeRadioModal()">Cerrar</button>
+              </div>
+              <div class="radio-grid">
+                <button class="station-btn" onclick="playStation('Caracol Radio', 'https://playerservices.streamtheworld.com/api/livestream-redirect/CARACOL_RADIOAAC.aac', this)">Caracol Radio</button>
+                <button class="station-btn" onclick="playStation('W Radio', 'https://playerservices.streamtheworld.com/api/livestream-redirect/WRADIOAAC.aac', this)">W Radio</button>
+                <button class="station-btn" onclick="playStation('Tropicana', 'https://playerservices.streamtheworld.com/api/livestream-redirect/TROPICANAAAC.aac', this)">Tropicana</button>
+                <button class="station-btn" onclick="playStation('Radioacktiva', 'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_ACTIVAAAC.aac', this)">Radioacktiva</button>
+              </div>
+              <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                <button class="modal-close" style="background:#334155;" onclick="stopRadio()">⏹ Detener</button>
+                <button class="modal-close" style="background:#0284c7;" onclick="openApp('radio')">Abrir Radio Nativa (Q8Max)</button>
+              </div>
+              <div class="radio-status" id="radioStatus">Selecciona una emisora para reproducir (funciona en celular y pantalla con internet).</div>
+              <audio id="radioPlayer" preload="none"></audio>
+            </div>
 
             <script>
               let uiScale = 1;
@@ -291,6 +317,33 @@ jobs:
                   applyDayNight(hr >= 18 || hr < 6);
                 }
               } catch (e) {}
+
+              /* ===== RADIO ONLINE + NATIVA ===== */
+              function handleRadio() {
+                document.getElementById('radioModal').classList.add('open');
+              }
+              function closeRadioModal() {
+                document.getElementById('radioModal').classList.remove('open');
+              }
+              function playStation(name, url, btn) {
+                const audio = document.getElementById('radioPlayer');
+                const status = document.getElementById('radioStatus');
+                document.querySelectorAll('.station-btn').forEach(b => b.classList.remove('playing'));
+                btn.classList.add('playing');
+                audio.src = url;
+                audio.play().then(() => {
+                  status.textContent = 'Reproduciendo: ' + name;
+                }).catch(() => {
+                  status.textContent = 'No se pudo cargar el stream de ' + name + '. Verifica tu conexión a internet.';
+                });
+              }
+              function stopRadio() {
+                const audio = document.getElementById('radioPlayer');
+                audio.pause();
+                audio.src = '';
+                document.querySelectorAll('.station-btn').forEach(b => b.classList.remove('playing'));
+                document.getElementById('radioStatus').textContent = 'Radio detenida.';
+              }
 
               /* ===== AUTO-ESCALA PARA CELULAR Y PANTALLA ANDROID ===== */
               function autoScaleUI() {
