@@ -53,6 +53,7 @@ class MainActivity : Activity(), LocationListener {
         settings.allowFileAccess = true
         settings.allowContentAccess = true
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+        settings.mediaPlaybackRequiresUserGesture = false
         settings.cacheMode = WebSettings.LOAD_DEFAULT
 
         webView.webViewClient = WebViewClient()
@@ -105,11 +106,11 @@ class MainActivity : Activity(), LocationListener {
     }
 
     override fun onLocationChanged(location: Location) {
-        // Filtro de seguridad GPS contra picos falsos
-        if (location.hasAccuracy() && location.accuracy > 25f) return
+        // Filtro GPS más realista para ciudad (edificios/parabrisas)
+        if (location.hasAccuracy() && location.accuracy > 45f) return
 
         val rawSpeedMs = if (location.hasSpeed()) location.speed else 0f
-        val kmh = if (rawSpeedMs in 1.5f..65f) rawSpeedMs * 3.6f else 0f
+        val kmh = if (rawSpeedMs in 1.2f..65f) rawSpeedMs * 3.6f else 0f
         val alt = if (location.hasAltitude() && location.altitude in 0.0..5000.0) location.altitude else 2640.0
         val bearing = if (location.hasBearing()) location.bearing else -1f
 
@@ -128,12 +129,23 @@ class MainActivity : Activity(), LocationListener {
     override fun onProviderEnabled(provider: String) {}
     override fun onProviderDisabled(provider: String) {}
 
+    override fun onPause() {
+        super.onPause()
+        webView.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        webView.onResume()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         try {
             locationManager.removeUpdates(this)
         } catch (_: Exception) {
         }
+        webView.destroy()
     }
 
     @Deprecated("Deprecated in Java")
@@ -187,15 +199,21 @@ class MainActivity : Activity(), LocationListener {
             }
 
             if (launchIntent != null) {
-                launchIntent.addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or
-                        Intent.FLAG_ACTIVITY_MULTIPLE_TASK
-                )
-                startActivity(launchIntent)
+                try {
+                    launchIntent.addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or
+                            Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+                    )
+                    startActivity(launchIntent)
+                } catch (_: Exception) {
+                }
             } else {
-                runOnUiThread {
-                    webView.evaluateJavascript("alert('No se encontró ZLink5 instalado');", null)
+                // Respaldo a Google Maps o Waze si no hay ZLink instalado (ej. en celular)
+                if (!launchFirstFound(listOf("com.google.android.apps.maps", "com.waze"))) {
+                    runOnUiThread {
+                        webView.evaluateJavascript("alert('No se encontró ZLink5, Maps ni Waze');", null)
+                    }
                 }
             }
         }
@@ -203,35 +221,86 @@ class MainActivity : Activity(), LocationListener {
         @JavascriptInterface
         fun openApp(target: String) {
             when (target.lowercase(Locale.getDefault())) {
-                "maps", "navegar", "zlink" -> {
-                    // Siempre abre ZLink5, nunca Google Maps nativo
-                    openZLinkSplitScreen()
+                "maps", "navegar", "zlink" -> openZLinkSplitScreen()
+                "radio" -> {
+                    val found = launchFirstFound(
+                        listOf(
+                            "com.syu.radio",
+                            "com.ts.MainUI",
+                            "com.xyauto.radio",
+                            "com.tw.radio",
+                            "com.android.fmradio",
+                            "com.mediatek.fmradio"
+                        )
+                    )
+                    if (!found) launchByLabel("radio")
                 }
-                "radio" -> launchFirstFound(listOf("com.syu.radio", "com.ts.MainUI", "com.android.fmradio"))
-                "bluetooth" -> launchFirstFound(listOf("com.syu.bt", "com.ts.bt", "com.android.settings"))
+                "bluetooth" -> {
+                    val found = launchFirstFound(
+                        listOf(
+                            "com.syu.bt",
+                            "com.ts.bt",
+                            "com.xyauto.bt",
+                            "com.android.settings"
+                        )
+                    )
+                    if (!found) launchByLabel("bluetooth")
+                }
                 "spotify" -> launchFirstFound(listOf("com.spotify.music"))
                 "youtube" -> launchFirstFound(listOf("com.google.android.youtube"))
                 "whatsapp" -> launchFirstFound(listOf("com.whatsapp"))
             }
         }
 
-        private fun launchFirstFound(pkgs: List<String>) {
+        private fun launchFirstFound(pkgs: List<String>): Boolean {
             for (pkg in pkgs) {
                 val i = packageManager.getLaunchIntentForPackage(pkg)
                 if (i != null) {
-                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    startActivity(i)
-                    return
+                    return try {
+                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(i)
+                        true
+                    } catch (_: Exception) {
+                        false
+                    }
                 }
             }
+            return false
+        }
+
+        private fun launchByLabel(keyword: String): Boolean {
+            val kw = keyword.lowercase(Locale.getDefault())
+            val intent = Intent(Intent.ACTION_MAIN, null)
+            intent.addCategory(Intent.CATEGORY_LAUNCHER)
+            val apps = packageManager.queryIntentActivities(intent, 0)
+            for (ri in apps) {
+                val label = ri.loadLabel(packageManager).toString().lowercase(Locale.getDefault())
+                if (label == kw || label.contains(kw)) {
+                    val pkg = ri.activityInfo.packageName
+                    val launch = packageManager.getLaunchIntentForPackage(pkg)
+                    if (launch != null) {
+                        return try {
+                            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            startActivity(launch)
+                            true
+                        } catch (_: Exception) {
+                            false
+                        }
+                    }
+                }
+            }
+            return false
         }
 
         @JavascriptInterface
         fun launchPackage(pkg: String) {
-            val i = packageManager.getLaunchIntentForPackage(pkg)
-            if (i != null) {
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                startActivity(i)
+            try {
+                val i = packageManager.getLaunchIntentForPackage(pkg)
+                if (i != null) {
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(i)
+                }
+            } catch (_: Exception) {
             }
         }
 
@@ -252,9 +321,12 @@ class MainActivity : Activity(), LocationListener {
 
         @JavascriptInterface
         fun callDialer() {
-            val i = Intent(Intent.ACTION_DIAL)
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(i)
+            try {
+                val i = Intent(Intent.ACTION_DIAL)
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(i)
+            } catch (_: Exception) {
+            }
         }
 
         @JavascriptInterface
