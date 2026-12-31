@@ -118,7 +118,7 @@ jobs:
               /* ===== ÁREA CENTRAL ===== */
               .main-area { position: relative; display: flex; align-items: stretch; justify-content: space-between; padding: 14px 20px; pointer-events: none; }
 
-              /* ===== CARRO REAL + LUCES DE FRENO ===== */
+              /* ===== CARRO REAL + LUCES DE FRENO (SOBRE FAROS TRASEROS) ===== */
               .car-wrap {
                 position: absolute;
                 bottom: 12px;
@@ -135,18 +135,18 @@ jobs:
               body.night-mode .car-img { filter: brightness(0.84) contrast(1.12) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.9)); }
               .brake-glow {
                 position: absolute;
-                bottom: 44px;
-                width: 24px;
-                height: 10px;
+                bottom: 82px;
+                width: 28px;
+                height: 12px;
                 border-radius: 50%;
-                background: rgba(255, 25, 35, 0.92);
-                box-shadow: 0 0 18px 8px rgba(255, 25, 35, 0.75);
+                background: radial-gradient(ellipse at center, #ffe4e6 0%, #ff1e27 45%, rgba(255, 20, 30, 0) 75%);
+                box-shadow: 0 0 18px 8px rgba(255, 20, 30, 0.85);
                 opacity: 0;
-                transition: opacity 0.12s ease;
+                transition: opacity 0.1s ease;
                 pointer-events: none;
               }
-              .brake-glow.left { left: 48px; }
-              .brake-glow.right { right: 48px; }
+              .brake-glow.left { left: 42px; }
+              .brake-glow.right { right: 42px; }
               .car-wrap.braking .brake-glow { opacity: 1; }
 
               /* ===== ESTÉTICA PREMIUM: PANEL IZQUIERDO (BLUR LIGERO PARA Q8MAX) ===== */
@@ -686,27 +686,35 @@ jobs:
                   }
                 }
 
-                // Dos haces de luz delanteros en Modo Noche
+                // Dos haces de luz delanteros realistas en abanico (Modo Noche)
                 if (isNight) {
-                  const carFrontY = h * 0.72;
-                  const leftLightX = w * 0.455;
-                  const rightLightX = w * 0.545;
-                  const drawBeam = (sx, sy, spreadL, spreadR) => {
-                    const g = ctx.createLinearGradient(sx, sy, sx, hz);
-                    g.addColorStop(0, 'rgba(255, 250, 200, 0.34)');
-                    g.addColorStop(0.5, 'rgba(255, 245, 180, 0.14)');
+                  const carCenterX = w * 0.50;
+                  const beamStartY = h * 0.72;
+                  const beamEndY = hz + (h - hz) * 0.08;
+
+                  const drawFanBeam = (side) => {
+                    const startX = carCenterX + side * (w * 0.032);
+                    const innerEndX = carCenterX + side * (w * 0.015);
+                    const outerEndX = carCenterX + side * (w * 0.21);
+
+                    const g = ctx.createLinearGradient(startX, beamStartY, carCenterX + side * (w * 0.11), beamEndY);
+                    g.addColorStop(0, 'rgba(255, 250, 205, 0.42)');
+                    g.addColorStop(0.35, 'rgba(255, 245, 185, 0.22)');
+                    g.addColorStop(0.75, 'rgba(255, 240, 165, 0.08)');
                     g.addColorStop(1, 'rgba(255, 240, 160, 0)');
+
                     ctx.fillStyle = g;
                     ctx.beginPath();
-                    ctx.moveTo(sx - 6, sy);
-                    ctx.lineTo(sx + 6, sy);
-                    ctx.lineTo(sx + spreadR, hz);
-                    ctx.lineTo(sx - spreadL, hz);
+                    ctx.moveTo(startX, beamStartY);
+                    ctx.lineTo(startX + side * (w * 0.015), beamStartY - 12);
+                    ctx.lineTo(outerEndX, beamEndY);
+                    ctx.lineTo(innerEndX, beamEndY);
                     ctx.closePath();
                     ctx.fill();
                   };
-                  drawBeam(leftLightX, carFrontY, w * 0.08, w * 0.02);
-                  drawBeam(rightLightX, carFrontY, w * 0.02, w * 0.08);
+
+                  drawFanBeam(-1);
+                  drawFanBeam(1);
                 }
 
                 // Speed lines sutiles en los bordes a más de 60 km/h
