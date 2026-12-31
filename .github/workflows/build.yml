@@ -29,7 +29,7 @@ jobs:
             done
           fi
 
-      - name: Generate Top Gear Q8Max index.html (Super Premium Final)
+      - name: Generate Top Gear Q8Max index.html (QA Audited Super Premium)
         run: |
           mkdir -p app/src/main/assets
           cat << 'EOF' > app/src/main/assets/index.html
@@ -94,7 +94,7 @@ jobs:
               .smart-alert.show { display: block; }
 
               /* ===== BARRA SUPERIOR ===== */
-              .top-bar { background: rgba(5, 8, 15, 0.90); border-bottom: 2px solid rgba(255, 46, 56, 0.72); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 13px; font-weight: 800; letter-spacing: 0.2px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+              .top-bar { background: rgba(5, 8, 15, 0.92); border-bottom: 2px solid rgba(255, 46, 56, 0.72); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 13px; font-weight: 800; letter-spacing: 0.2px; }
               .top-left, .top-center, .top-right { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
               .top-pin { color: #ff4d56; font-weight: 900; }
               .pill-btn {
@@ -149,10 +149,10 @@ jobs:
               .brake-glow.right { right: 48px; }
               .car-wrap.braking .brake-glow { opacity: 1; }
 
-              /* ===== ESTÉTICA PREMIUM: GLASSMORPHISM + PANEL IZQUIERDO ===== */
+              /* ===== ESTÉTICA PREMIUM: PANEL IZQUIERDO (BLUR LIGERO PARA Q8MAX) ===== */
               .clock-card, .action-btn, .trip-card, .gear-card {
-                backdrop-filter: blur(12px);
-                -webkit-backdrop-filter: blur(12px);
+                backdrop-filter: blur(6px);
+                -webkit-backdrop-filter: blur(6px);
                 box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
               }
               .left-panel { width: 248px; display: flex; flex-direction: column; gap: 10px; pointer-events: auto; z-index: 3; }
@@ -200,7 +200,7 @@ jobs:
               .gear-meta { text-align: right; font-size: 13px; font-weight: 900; line-height: 1.25; color: #cbd5e1; font-variant-numeric: tabular-nums; }
 
               /* ===== DOCK INFERIOR ===== */
-              .dock-bar { background: rgba(7, 10, 18, 0.94); border-top: 2px solid rgba(255, 255, 255, 0.16); display: grid; grid-template-columns: repeat(7, 1fr); align-items: stretch; padding: 6px 10px; gap: 6px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+              .dock-bar { background: rgba(7, 10, 18, 0.96); border-top: 2px solid rgba(255, 255, 255, 0.16); display: grid; grid-template-columns: repeat(7, 1fr); align-items: stretch; padding: 6px 10px; gap: 6px; }
               .dock-btn { background: transparent; border: 1px solid transparent; border-radius: 10px; color: #f1f5f9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 700; cursor: pointer; transition: background 0.12s ease, transform 0.08s ease; }
               .dock-btn.active { background: linear-gradient(180deg, rgba(255, 46, 56, 0.38), rgba(140, 15, 25, 0.25)); border-color: rgba(255, 46, 56, 0.9); box-shadow: inset 0 0 12px rgba(255, 46, 56, 0.38); }
               .dock-btn:active { transform: scale(0.95); background: rgba(255, 255, 255, 0.12); }
@@ -369,6 +369,9 @@ jobs:
               let isNight = false;
               let horizonRatio = parseFloat(localStorage.getItem('mg_hz') || '0.49');
               let speedLimit = parseInt(localStorage.getItem('mg_limit') || '80', 10);
+              let lastGpsTs = 0;
+              let lastWeatherLat = 4.6097, lastWeatherLon = -74.0817;
+              let sweepTimer = null;
 
               function applyHorizonLabels() {
                 const l = document.getElementById('hzValLabel');
@@ -420,7 +423,7 @@ jobs:
                 }
               } catch (e) {}
 
-              /* ===== RADIO ONLINE + NATIVA ===== */
+              /* ===== RADIO ONLINE + NATIVA (CON PAUSA AUTOMÁTICA AL SALIR) ===== */
               function handleRadio() { document.getElementById('radioModal').classList.add('open'); }
               function closeRadioModal() { document.getElementById('radioModal').classList.remove('open'); }
               function playStation(name, url, btn) {
@@ -441,6 +444,12 @@ jobs:
                 document.querySelectorAll('.station-btn').forEach(b => b.classList.remove('playing'));
                 document.getElementById('radioStatus').textContent = 'Radio detenida.';
               }
+              document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                  const audio = document.getElementById('radioPlayer');
+                  if (audio && !audio.paused) stopRadio();
+                }
+              });
 
               /* ===== AUTO-ESCALA (1024x600) ===== */
               function autoScaleUI() {
@@ -463,8 +472,8 @@ jobs:
               updateClock(); setInterval(updateClock,1000);
               function setWeather(t){ const e=document.getElementById('weatherTop'); if(e) e.textContent=t; }
               try{ const s=localStorage.getItem('mg_weather'); if(s) setWeather(s); }catch(e){}
-              function fetchWeather(lat=4.6097,lon=-74.0817){ const x=new XMLHttpRequest(); x.open('GET',`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&timezone=auto`,true); x.timeout=6000; x.onreadystatechange=()=>{ if(x.readyState===4){ if(x.status===200){ try{ const d=JSON.parse(x.responseText), t=Math.round(d.current.temperature_2m), c=d.current.weather_code, desc=c<=1?'☀️ Despejado':c<=3?'⛅ Nublado':'🌧️ Lluvia', txt=`${t}°C ${desc}`; setWeather(txt); localStorage.setItem('mg_weather',txt); return; }catch(e){} } setTimeout(()=>fetchWeather(lat,lon),20000); } }; x.onerror=()=>setTimeout(()=>fetchWeather(lat,lon),20000); x.ontimeout=()=>setTimeout(()=>fetchWeather(lat,lon),20000); x.send(); }
-              fetchWeather(); setInterval(fetchWeather,900000);
+              function fetchWeather(lat=lastWeatherLat,lon=lastWeatherLon){ const x=new XMLHttpRequest(); x.open('GET',`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&timezone=auto`,true); x.timeout=6000; x.onreadystatechange=()=>{ if(x.readyState===4){ if(x.status===200){ try{ const d=JSON.parse(x.responseText), t=Math.round(d.current.temperature_2m), c=d.current.weather_code, desc=c<=1?'☀️ Despejado':c<=3?'⛅ Nublado':'🌧️ Lluvia', txt=`${t}°C ${desc}`; setWeather(txt); localStorage.setItem('mg_weather',txt); return; }catch(e){} } setTimeout(()=>fetchWeather(lat,lon),20000); } }; x.onerror=()=>setTimeout(()=>fetchWeather(lat,lon),20000); x.ontimeout=()=>setTimeout(()=>fetchWeather(lat,lon),20000); x.send(); }
+              fetchWeather(); setInterval(()=>fetchWeather(lastWeatherLat,lastWeatherLon),900000);
 
               /* ===== VELOCIDAD FLUIDA + SHIFT LIGHT + COMPUTADOR DE VIAJE ===== */
               let currentSpeed=0, displaySpeed=0, prevDisplaySpeed=0, demoMode=false, demoTimer=null;
@@ -472,11 +481,16 @@ jobs:
               try {
                 tripKm = parseFloat(localStorage.getItem('mg_trip_km') || '0');
                 tripMax = parseInt(localStorage.getItem('mg_trip_max') || '0', 10);
+                tripSec = parseFloat(localStorage.getItem('mg_trip_sec') || '0');
               } catch (e) {}
 
               function resetTrip() {
                 tripKm = 0; tripMax = 0; tripSec = 0;
-                try { localStorage.setItem('mg_trip_km', '0'); localStorage.setItem('mg_trip_max', '0'); } catch (e) {}
+                try {
+                  localStorage.setItem('mg_trip_km', '0');
+                  localStorage.setItem('mg_trip_max', '0');
+                  localStorage.setItem('mg_trip_sec', '0');
+                } catch (e) {}
                 document.getElementById('tripDist').textContent = '0.0';
                 document.getElementById('tripMax').textContent = '0';
                 document.getElementById('tripAvg').textContent = '0';
@@ -517,13 +531,30 @@ jobs:
               }
               window.updateGps=function(sp,alt,br,acc,ok){
                 if(demoMode) return;
+                if(sweepTimer){ clearInterval(sweepTimer); sweepTimer = null; }
+                lastGpsTs = Date.now();
                 applySpeed(sp||0);
                 document.getElementById('gpsDot').classList.toggle('ok',!!ok);
                 document.getElementById('gpsText').textContent=ok?'GPS OK':'SIN GPS';
                 if(alt&&alt>0) document.getElementById('altTop').textContent=`${Math.round(alt).toLocaleString('es-CO')} m`;
               };
-              window.updateTelemetry=function(kmh,alt){ window.updateGps(kmh,alt,0,10,true); };
+              window.updateTelemetry=function(kmh,alt,bearing,lat,lon){
+                if(typeof lat==='number' && typeof lon==='number' && !isNaN(lat) && !isNaN(lon)){
+                  lastWeatherLat = lat;
+                  lastWeatherLon = lon;
+                }
+                window.updateGps(kmh,alt,bearing,10,true);
+              };
+              // Watchdog de señal GPS (si pasan >5s sin datos reales, marca SIN GPS)
+              setInterval(() => {
+                if (demoMode || lastGpsTs === 0) return;
+                const alive = (Date.now() - lastGpsTs) < 5500;
+                document.getElementById('gpsDot').classList.toggle('ok', alive);
+                document.getElementById('gpsText').textContent = alive ? 'GPS OK' : 'SIN GPS';
+              }, 2000);
+
               function toggleTestMode(){
+                if(sweepTimer){ clearInterval(sweepTimer); sweepTimer = null; }
                 demoMode=!demoMode;
                 if(demoMode){
                   let dir=1, s=0;
@@ -541,14 +572,15 @@ jobs:
                 }
               }
 
-              // Barrido deportivo de bienvenida al encender (0 -> 180 -> 0)
+              // Barrido deportivo de bienvenida al encender (se cancela si entra GPS real)
               (function welcomeSweep() {
                 let phase = 0;
-                const iv = setInterval(() => {
+                sweepTimer = setInterval(() => {
                   phase += 0.045;
                   if (phase >= Math.PI) {
                     applySpeed(0);
-                    clearInterval(iv);
+                    clearInterval(sweepTimer);
+                    sweepTimer = null;
                     return;
                   }
                   applySpeed(Math.sin(phase) * 180);
@@ -605,7 +637,14 @@ jobs:
                   document.getElementById('tripMax').textContent = String(tripMax);
                   document.getElementById('tripAvg').textContent = String(avg);
                   document.getElementById('tripTime').textContent = `${mins}:${secs}`;
-                  try { localStorage.setItem('mg_trip_km', tripKm.toFixed(2)); localStorage.setItem('mg_trip_max', String(tripMax)); } catch (e) {}
+                }
+                // Guardado en localStorage cada ~5 segundos para cuidar rendimiento
+                if (saveCounter % 300 === 0) {
+                  try {
+                    localStorage.setItem('mg_trip_km', tripKm.toFixed(2));
+                    localStorage.setItem('mg_trip_max', String(tripMax));
+                    localStorage.setItem('mg_trip_sec', String(Math.round(tripSec)));
+                  } catch (e) {}
                 }
 
                 const w=canvas.width, h=canvas.height, hz=Math.floor(h*horizonRatio);
@@ -621,8 +660,8 @@ jobs:
                 const step = displaySpeed < 2 ? 0 : (0.04 + (displaySpeed / 120) * 0.24);
                 offset = (offset + step) % 2;
 
-                // Pista 3D completa sobre el horizonte
-                for (let y = hz; y < h; y++) {
+                // Pista 3D optimizada (paso de 2px para mejor fluidez en Q8Max)
+                for (let y = hz; y < h; y += 2) {
                   const p = (y - hz) / (h - hz);
                   const band = Math.floor(1 / (p + 0.06) + offset * 2) % 2;
                   const rh = (w * 0.025) + (w * 0.285) * Math.pow(p, 1.08);
@@ -630,20 +669,20 @@ jobs:
                   const cw = 3 + 22 * p;
 
                   ctx.fillStyle = band ? (isNight ? '#052e16' : '#16a34a') : (isNight ? '#041f10' : '#15803d');
-                  ctx.fillRect(0, y, w, 1);
+                  ctx.fillRect(0, y, w, 2);
 
                   ctx.fillStyle = isNight ? '#111827' : '#334155';
-                  ctx.fillRect(cx - rh, y, rh * 2, 1);
+                  ctx.fillRect(cx - rh, y, rh * 2, 2);
 
                   ctx.fillStyle = band ? 'rgba(239, 68, 68, 0.92)' : 'rgba(248, 250, 252, 0.92)';
-                  ctx.fillRect(cx - rh - cw, y, cw, 1);
-                  ctx.fillRect(cx + rh, y, cw, 1);
+                  ctx.fillRect(cx - rh - cw, y, cw, 2);
+                  ctx.fillRect(cx + rh, y, cw, 2);
 
                   if (band) {
                     ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
                     const lw = 2 + 6 * p;
-                    ctx.fillRect(cx - rh * 0.36, y, lw, 1);
-                    ctx.fillRect(cx + rh * 0.36, y, lw, 1);
+                    ctx.fillRect(cx - rh * 0.36, y, lw, 2);
+                    ctx.fillRect(cx + rh * 0.36, y, lw, 2);
                   }
                 }
 
