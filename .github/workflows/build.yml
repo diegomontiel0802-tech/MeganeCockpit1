@@ -29,7 +29,7 @@ jobs:
             done
           fi
 
-      - name: Generate Top Gear Q8Max index.html (QA Audited Super Premium)
+      - name: Generate Top Gear Q8Max index.html (QA Audited Super Premium + RS Splash)
         run: |
           mkdir -p app/src/main/assets
           cat << 'EOF' > app/src/main/assets/index.html
@@ -222,9 +222,92 @@ jobs:
               .cfg-row { display: flex; align-items: center; justify-content: space-between; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 12px 16px; gap: 12px; }
               .cfg-row label { font-size: 15px; font-weight: 700; }
               .cfg-row input[type="range"] { width: 180px; }
+
+              /* ===== SPLASH SCREEN RENAULT SPORT ===== */
+              #rsSplash {
+                position: fixed;
+                inset: 0;
+                z-index: 9999;
+                background: radial-gradient(circle at 50% 45%, #111827 0%, #05080f 65%, #020408 100%);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 14px;
+                transition: opacity 0.6s ease, visibility 0.6s ease;
+              }
+              #rsSplash.hide {
+                opacity: 0;
+                visibility: hidden;
+                pointer-events: none;
+              }
+              .rs-badge {
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                animation: rsFadeZoom 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+              }
+              .rs-wordmark {
+                font-size: 46px;
+                font-weight: 900;
+                font-style: italic;
+                letter-spacing: 2px;
+                color: #f8fafc;
+                line-height: 1;
+                text-shadow: 0 0 24px rgba(250, 204, 21, 0.25);
+              }
+              .rs-sport {
+                display: inline-block;
+                margin-left: 6px;
+                padding: 4px 12px;
+                background: #facc15;
+                color: #05080f;
+                font-size: 30px;
+                font-weight: 900;
+                font-style: italic;
+                letter-spacing: 2px;
+                transform: skewX(-12deg);
+                border-radius: 3px;
+                box-shadow: 0 0 22px rgba(250, 204, 21, 0.5);
+              }
+              .rs-sub {
+                font-size: 13px;
+                font-weight: 800;
+                letter-spacing: 5px;
+                color: #94a3b8;
+                text-transform: uppercase;
+              }
+              .rs-line {
+                width: 240px;
+                height: 3px;
+                border-radius: 999px;
+                background: linear-gradient(90deg, transparent, #facc15, #ff2e38, transparent);
+                animation: rsLineGrow 1.6s ease forwards;
+              }
+              @keyframes rsFadeZoom {
+                0% { opacity: 0; transform: scale(0.88); }
+                100% { opacity: 1; transform: scale(1); }
+              }
+              @keyframes rsLineGrow {
+                0% { transform: scaleX(0); opacity: 0; }
+                50% { transform: scaleX(1); opacity: 1; }
+                100% { transform: scaleX(1); opacity: 0.7; }
+              }
             </style>
           </head>
           <body>
+            <div id="rsSplash">
+              <div class="rs-badge">
+                <svg width="52" height="64" viewBox="0 0 52 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M26 2L48 32L26 62L4 32L26 2Z" stroke="#f8fafc" stroke-width="4" stroke-linejoin="round"/>
+                  <path d="M26 11L40 32L26 53L12 32L26 11Z" stroke="#facc15" stroke-width="2.5" stroke-linejoin="round"/>
+                </svg>
+                <div class="rs-wordmark">RENAULT<span class="rs-sport">SPORT</span></div>
+              </div>
+              <div class="rs-line"></div>
+              <div class="rs-sub">MÉGANE II • COCKPIT</div>
+            </div>
+
             <img id="bgAsset" src="./topgear_bg.png" alt="Fondo Top Gear" onerror="window.__useCanvasSkyFallback = true; this.style.display = 'none';" />
             <canvas id="roadCanvas"></canvas>
 
@@ -365,6 +448,15 @@ jobs:
             </div>
 
             <script>
+              // Ocultar splash Renault Sport tras 2 segundos (sin consumir RAM después)
+              setTimeout(() => {
+                const sp = document.getElementById('rsSplash');
+                if (sp) {
+                  sp.classList.add('hide');
+                  setTimeout(() => { sp.style.display = 'none'; }, 650);
+                }
+              }, 2000);
+
               let uiScale = 1;
               let isNight = false;
               let horizonRatio = parseFloat(localStorage.getItem('mg_hz') || '0.49');
