@@ -29,7 +29,7 @@ jobs:
             done
           fi
 
-      - name: Generate Top Gear Q8Max index.html (Fases 1, 2 y 3)
+      - name: Generate Top Gear Q8Max index.html (Super Premium Final)
         run: |
           mkdir -p app/src/main/assets
           cat << 'EOF' > app/src/main/assets/index.html
@@ -94,7 +94,7 @@ jobs:
               .smart-alert.show { display: block; }
 
               /* ===== BARRA SUPERIOR ===== */
-              .top-bar { background: rgba(5, 8, 15, 0.92); border-bottom: 2px solid rgba(255, 46, 56, 0.72); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 13px; font-weight: 800; letter-spacing: 0.2px; backdrop-filter: blur(6px); }
+              .top-bar { background: rgba(5, 8, 15, 0.90); border-bottom: 2px solid rgba(255, 46, 56, 0.72); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 13px; font-weight: 800; letter-spacing: 0.2px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
               .top-left, .top-center, .top-right { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
               .top-pin { color: #ff4d56; font-weight: 900; }
               .pill-btn {
@@ -149,45 +149,58 @@ jobs:
               .brake-glow.right { right: 48px; }
               .car-wrap.braking .brake-glow { opacity: 1; }
 
-              /* ===== PANEL IZQUIERDO ===== */
+              /* ===== ESTÉTICA PREMIUM: GLASSMORPHISM + PANEL IZQUIERDO ===== */
+              .clock-card, .action-btn, .trip-card, .gear-card {
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+              }
               .left-panel { width: 248px; display: flex; flex-direction: column; gap: 10px; pointer-events: auto; z-index: 3; }
-              .clock-card { background: repeating-linear-gradient(-45deg, rgba(255,255,255,0.03) 0 2px, rgba(8,12,22,0.92) 2px 6px); border: 2px solid rgba(255, 255, 255, 0.28); border-radius: 14px; padding: 10px 16px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65); clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+              .clock-card { background: repeating-linear-gradient(-45deg, rgba(255,255,255,0.03) 0 2px, rgba(8,12,22,0.88) 2px 6px); border: 2px solid rgba(255, 255, 255, 0.28); border-radius: 14px; padding: 10px 16px; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
               .clock-time { font-size: 52px; font-weight: 900; font-style: italic; line-height: 0.98; letter-spacing: -1px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 12px rgba(0, 210, 255, 0.28); }
               .clock-date { margin-top: 4px; font-size: 16px; font-weight: 700; color: #e2e8f0; }
-              .action-btn { height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 18px; background: linear-gradient(90deg, rgba(10, 16, 28, 0.95), rgba(18, 26, 42, 0.90)); border-radius: 12px; border: 2.5px solid var(--btn-color, var(--cyan)); color: #ffffff; font-size: 22px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.58), inset 0 0 14px color-mix(in srgb, var(--btn-color) 28%, transparent); clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); transition: transform 0.08s ease, filter 0.12s ease; }
+              .action-btn { height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 18px; background: linear-gradient(90deg, rgba(10, 16, 28, 0.92), rgba(18, 26, 42, 0.86)); border-radius: 12px; border: 2.5px solid var(--btn-color, var(--cyan)); color: #ffffff; font-size: 22px; font-weight: 800; cursor: pointer; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); transition: transform 0.08s ease, filter 0.12s ease; }
               .action-btn:active { transform: scale(0.97); filter: brightness(1.22); }
               .action-btn svg { width: 26px; height: 26px; flex-shrink: 0; stroke: var(--btn-color); fill: none; stroke-width: 2.4; }
               .btn-nav { --btn-color: #00d2ff; }
               .btn-voice { --btn-color: #ff2e38; }
               .btn-radio { --btn-color: #facc15; }
-              .trip-card { background: rgba(9, 13, 22, 0.90); border: 1.5px solid rgba(56, 189, 248, 0.45); border-radius: 10px; padding: 7px 10px; font-size: 11px; font-weight: 800; color: #cbd5e1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; text-align: center; }
+              .trip-card { background: rgba(9, 13, 22, 0.88); border: 1.5px solid rgba(56, 189, 248, 0.45); border-radius: 10px; padding: 7px 10px; font-size: 11px; font-weight: 800; color: #cbd5e1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; text-align: center; cursor: pointer; }
               .trip-val { display: block; font-size: 14px; font-weight: 900; color: #f8fafc; font-variant-numeric: tabular-nums; }
               .topgear-logo { margin-top: auto; padding-left: 8px; font-weight: 900; font-style: italic; font-size: 24px; letter-spacing: 1px; color: #f8fafc; text-shadow: -2px -2px 0 #0b132b, 2px -2px 0 #0b132b, -2px 2px 0 #0b132b, 2px 2px 0 #ff2e38, 0 0 14px rgba(255, 46, 56, 0.65); }
 
-              /* ===== TACÓMETRO DERECHO ARRASTRABLE ===== */
-              .right-cluster-wrap { position: absolute; right: 20px; top: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: auto; z-index: 4; touch-action: none; }
-              .speed-dial { width: 286px; height: 286px; border-radius: 50%; position: relative; background: radial-gradient(circle at 50% 48%, #0c1220 48%, #070b14 70%, #020408 100%); border: 5px solid #2a3342; box-shadow: 0 0 0 2px #0f172a, 0 0 0 4px rgba(0, 210, 255, 0.55), 0 0 22px rgba(0, 210, 255, 0.25), 0 14px 36px rgba(0, 0, 0, 0.85), inset 0 0 28px rgba(0, 210, 255, 0.22); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+              /* ===== SHIFT-LIGHT + TACÓMETRO DERECHO ARRASTRABLE ===== */
+              .right-cluster-wrap { position: absolute; right: 20px; top: 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: auto; z-index: 4; touch-action: none; }
+              .shift-bar { display: flex; gap: 5px; padding: 4px 10px; background: rgba(5, 8, 15, 0.82); border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); }
+              .shift-led { width: 14px; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); transition: background 0.08s ease, box-shadow 0.08s ease; }
+              .shift-led.on-g { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
+              .shift-led.on-y { background: #facc15; box-shadow: 0 0 10px #facc15; }
+              .shift-led.on-r { background: #ff2e38; box-shadow: 0 0 12px #ff2e38; }
+
+              .speed-dial { width: 280px; height: 280px; border-radius: 50%; position: relative; background: radial-gradient(circle at 50% 48%, #0c1220 48%, #070b14 70%, #020408 100%); border: 5px solid #2a3342; box-shadow: 0 0 0 2px #0f172a, 0 0 0 4px rgba(0, 210, 255, 0.55), 0 0 22px rgba(0, 210, 255, 0.25), 0 14px 36px rgba(0, 0, 0, 0.85), inset 0 0 28px rgba(0, 210, 255, 0.22); display: flex; flex-direction: column; align-items: center; justify-content: center; transition: box-shadow 0.25s ease; }
+              body.warm-mode .speed-dial { box-shadow: 0 0 0 2px #0f172a, 0 0 0 4px rgba(250, 204, 21, 0.78), 0 0 28px rgba(250, 204, 21, 0.35), 0 14px 36px rgba(0, 0, 0, 0.85), inset 0 0 28px rgba(250, 204, 21, 0.22); }
+              body.sport-mode .speed-dial { box-shadow: 0 0 0 2px #0f172a, 0 0 0 4px rgba(255, 46, 56, 0.88), 0 0 34px rgba(255, 46, 56, 0.48), 0 14px 36px rgba(0, 0, 0, 0.85), inset 0 0 32px rgba(255, 46, 56, 0.25); }
               .speed-dial::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.12); pointer-events: none; }
               .speed-dial svg.gauge-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
               .rpm-num { position: absolute; font-size: 16px; font-weight: 900; font-style: italic; color: #f8fafc; text-shadow: 0 2px 6px #000; pointer-events: none; }
-              .rpm-0 { left: 52px; bottom: 54px; }
-              .rpm-2 { left: 32px; top: 136px; }
-              .rpm-3 { left: 68px; top: 72px; }
-              .rpm-4 { left: 136px; top: 38px; }
-              .rpm-5 { right: 72px; top: 68px; }
-              .rpm-6 { right: 40px; top: 112px; color: #ff5964; }
-              .rpm-7 { right: 32px; bottom: 102px; color: #ff3b47; }
-              .rpm-8 { right: 56px; bottom: 54px; color: #ff1e27; }
+              .rpm-0 { left: 50px; bottom: 52px; }
+              .rpm-2 { left: 30px; top: 132px; }
+              .rpm-3 { left: 66px; top: 70px; }
+              .rpm-4 { left: 132px; top: 36px; }
+              .rpm-5 { right: 70px; top: 66px; }
+              .rpm-6 { right: 38px; top: 110px; color: #ff5964; }
+              .rpm-7 { right: 30px; bottom: 100px; color: #ff3b47; }
+              .rpm-8 { right: 54px; bottom: 52px; color: #ff1e27; }
               .speed-readout { position: relative; z-index: 2; text-align: center; margin-top: 10px; }
-              .speed-num { font-size: 76px; font-weight: 900; font-style: italic; line-height: 0.9; color: #ffffff; letter-spacing: -2px; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(255, 255, 255, 0.35), 0 4px 10px #000; }
-              .speed-unit { font-size: 19px; font-weight: 800; color: #e2e8f0; margin-top: 2px; }
+              .speed-num { font-size: 74px; font-weight: 900; font-style: italic; line-height: 0.9; color: #ffffff; letter-spacing: -2px; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(255, 255, 255, 0.35), 0 4px 10px #000; }
+              .speed-unit { font-size: 18px; font-weight: 800; color: #e2e8f0; margin-top: 2px; }
               .rpm-sub { margin-top: 4px; font-size: 12px; font-weight: 800; color: #cbd5e1; letter-spacing: 0.6px; }
-              .gear-card { width: 224px; background: rgba(9, 13, 22, 0.92); border: 2px solid rgba(250, 204, 21, 0.72); border-radius: 10px; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.62); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
-              .gear-letter { font-size: 42px; font-weight: 900; line-height: 1; color: #f8fafc; font-variant-numeric: tabular-nums; }
+              .gear-card { width: 220px; background: rgba(9, 13, 22, 0.88); border: 2px solid rgba(250, 204, 21, 0.72); border-radius: 10px; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+              .gear-letter { font-size: 40px; font-weight: 900; line-height: 1; color: #f8fafc; font-variant-numeric: tabular-nums; }
               .gear-meta { text-align: right; font-size: 13px; font-weight: 900; line-height: 1.25; color: #cbd5e1; font-variant-numeric: tabular-nums; }
 
               /* ===== DOCK INFERIOR ===== */
-              .dock-bar { background: rgba(7, 10, 18, 0.96); border-top: 2px solid rgba(255, 255, 255, 0.16); display: grid; grid-template-columns: repeat(7, 1fr); align-items: stretch; padding: 6px 10px; gap: 6px; }
+              .dock-bar { background: rgba(7, 10, 18, 0.94); border-top: 2px solid rgba(255, 255, 255, 0.16); display: grid; grid-template-columns: repeat(7, 1fr); align-items: stretch; padding: 6px 10px; gap: 6px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
               .dock-btn { background: transparent; border: 1px solid transparent; border-radius: 10px; color: #f1f5f9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 700; cursor: pointer; transition: background 0.12s ease, transform 0.08s ease; }
               .dock-btn.active { background: linear-gradient(180deg, rgba(255, 46, 56, 0.38), rgba(140, 15, 25, 0.25)); border-color: rgba(255, 46, 56, 0.9); box-shadow: inset 0 0 12px rgba(255, 46, 56, 0.38); }
               .dock-btn:active { transform: scale(0.95); background: rgba(255, 255, 255, 0.12); }
@@ -251,6 +264,12 @@ jobs:
                 </aside>
 
                 <section class="right-cluster-wrap" id="speedCluster">
+                  <div class="shift-bar" id="shiftBar">
+                    <span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span>
+                    <span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span>
+                    <span class="shift-led"></span><span class="shift-led"></span><span class="shift-led"></span>
+                    <span class="shift-led"></span>
+                  </div>
                   <div class="speed-dial">
                     <svg class="gauge-svg" viewBox="0 0 286 286">
                       <defs>
@@ -377,7 +396,7 @@ jobs:
               function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
               function resetClusterPos() {
                 const el = document.getElementById('speedCluster');
-                el.style.left = 'auto'; el.style.right = '20px'; el.style.top = '14px';
+                el.style.left = 'auto'; el.style.right = '20px'; el.style.top = '8px';
                 try { localStorage.removeItem('mg_cluster_pos_v2'); } catch (e) {}
               }
               applyHorizonLabels();
@@ -447,7 +466,7 @@ jobs:
               function fetchWeather(lat=4.6097,lon=-74.0817){ const x=new XMLHttpRequest(); x.open('GET',`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&timezone=auto`,true); x.timeout=6000; x.onreadystatechange=()=>{ if(x.readyState===4){ if(x.status===200){ try{ const d=JSON.parse(x.responseText), t=Math.round(d.current.temperature_2m), c=d.current.weather_code, desc=c<=1?'☀️ Despejado':c<=3?'⛅ Nublado':'🌧️ Lluvia', txt=`${t}°C ${desc}`; setWeather(txt); localStorage.setItem('mg_weather',txt); return; }catch(e){} } setTimeout(()=>fetchWeather(lat,lon),20000); } }; x.onerror=()=>setTimeout(()=>fetchWeather(lat,lon),20000); x.ontimeout=()=>setTimeout(()=>fetchWeather(lat,lon),20000); x.send(); }
               fetchWeather(); setInterval(fetchWeather,900000);
 
-              /* ===== VELOCIDAD FLUIDA + COMPUTADOR DE VIAJE + ALERTAS ===== */
+              /* ===== VELOCIDAD FLUIDA + SHIFT LIGHT + COMPUTADOR DE VIAJE ===== */
               let currentSpeed=0, displaySpeed=0, prevDisplaySpeed=0, demoMode=false, demoTimer=null;
               let tripKm = 0, tripMax = 0, tripSec = 0, lastTick = performance.now();
               try {
@@ -465,6 +484,20 @@ jobs:
               }
               function estimateGear(k){ return k<2?'N':k<22?'1':k<45?'2':k<72?'3':k<105?'4':'D'; }
               function applySpeed(s){ currentSpeed = Math.max(0, Math.min(200, s)); }
+              function updatePremiumLights(s) {
+                const leds = document.querySelectorAll('#shiftBar .shift-led');
+                const lit = Math.round(Math.max(0, Math.min(1, s / 160)) * leds.length);
+                leds.forEach((led, i) => {
+                  led.className = 'shift-led';
+                  if (i < lit) {
+                    if (i < 4) led.classList.add('on-g');
+                    else if (i < 7) led.classList.add('on-y');
+                    else led.classList.add('on-r');
+                  }
+                });
+                document.body.classList.toggle('warm-mode', s >= 60 && s < 100);
+                document.body.classList.toggle('sport-mode', s >= 100);
+              }
               function renderSpeedUI(s){
                 const rounded = Math.round(s);
                 document.getElementById('speedVal').textContent = rounded;
@@ -480,6 +513,7 @@ jobs:
                     alertEl.classList.remove('show');
                   }
                 }
+                updatePremiumLights(s);
               }
               window.updateGps=function(sp,alt,br,acc,ok){
                 if(demoMode) return;
@@ -507,6 +541,20 @@ jobs:
                 }
               }
 
+              // Barrido deportivo de bienvenida al encender (0 -> 180 -> 0)
+              (function welcomeSweep() {
+                let phase = 0;
+                const iv = setInterval(() => {
+                  phase += 0.045;
+                  if (phase >= Math.PI) {
+                    applySpeed(0);
+                    clearInterval(iv);
+                    return;
+                  }
+                  applySpeed(Math.sin(phase) * 180);
+                }, 16);
+              })();
+
               /* ===== DRAG DEL TACÓMETRO ===== */
               (function(){
                 const el=document.getElementById('speedCluster');
@@ -527,7 +575,7 @@ jobs:
                 });
               })();
 
-              /* ===== PISTA 3D + ILUMINACIÓN DINÁMICA + TELEMETRÍA 60 FPS ===== */
+              /* ===== PISTA 3D + ILUMINACIÓN DINÁMICA + SPEED LINES 60 FPS ===== */
               const canvas=document.getElementById('roadCanvas'), ctx=canvas.getContext('2d');
               function resize(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
               window.addEventListener('resize',resize); resize();
@@ -620,6 +668,21 @@ jobs:
                   };
                   drawBeam(leftLightX, carFrontY, w * 0.08, w * 0.02);
                   drawBeam(rightLightX, carFrontY, w * 0.02, w * 0.08);
+                }
+
+                // Speed lines sutiles en los bordes a más de 60 km/h
+                if (displaySpeed >= 60) {
+                  const sa = Math.min(0.42, (displaySpeed - 60) / 140);
+                  ctx.strokeStyle = `rgba(255, 255, 255, ${sa.toFixed(3)})`;
+                  ctx.lineWidth = 2;
+                  for (let i = 0; i < 6; i++) {
+                    const lx = (i % 2 === 0) ? w * (0.04 + ((now * 0.002 + i * 0.17) % 0.14)) : w * (0.96 - ((now * 0.002 + i * 0.17) % 0.14));
+                    const ly = hz + ((i * 53 + now * 0.6) % (h - hz));
+                    ctx.beginPath();
+                    ctx.moveTo(lx, ly);
+                    ctx.lineTo(lx + (i % 2 === 0 ? -24 : 24), ly + 18);
+                    ctx.stroke();
+                  }
                 }
 
                 // Rebote suave y luces de freno de car_bg.png
