@@ -106,7 +106,6 @@ class MainActivity : Activity(), LocationListener {
     }
 
     override fun onLocationChanged(location: Location) {
-        // Filtro GPS más realista para ciudad (edificios/parabrisas)
         if (location.hasAccuracy() && location.accuracy > 45f) return
 
         val rawSpeedMs = if (location.hasSpeed()) location.speed else 0f
@@ -209,7 +208,6 @@ class MainActivity : Activity(), LocationListener {
                 } catch (_: Exception) {
                 }
             } else {
-                // Respaldo a Google Maps o Waze si no hay ZLink instalado (ej. en celular)
                 if (!launchFirstFound(listOf("com.google.android.apps.maps", "com.waze"))) {
                     runOnUiThread {
                         webView.evaluateJavascript("alert('No se encontró ZLink5, Maps ni Waze');", null)
