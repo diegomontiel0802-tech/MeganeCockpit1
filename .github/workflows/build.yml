@@ -1,4 +1,4 @@
-name: Build MeganeCockpit APK (FINAL)
+name: Build MeganeCockpit APK (FINAL - OSM Dark + Radio Nativa)
 
 on:
   push:
@@ -17,7 +17,7 @@ jobs:
         run: |
           find . -type f \( -name "*.gradle" -o -name "*.kt" -o -name "*.xml" -o -name "*.properties" \) -exec sed -i '1s/^\xEF\xBB\xBF//' {} +
 
-      - name: Generate Cyber Racing Split-Screen index.html (FINAL)
+      - name: Generate Cyber Racing Split-Screen index.html (OSM Dark + Radio Nativa)
         run: |
           mkdir -p app/src/main/assets
           cat << 'EOF' > app/src/main/assets/index.html
@@ -78,6 +78,9 @@ jobs:
                 box-shadow: 4px 0 24px rgba(0, 210, 255, 0.14); overflow: hidden;
               }
               #liveMap { width: 100%; height: 100%; background: #070d19; z-index: 1; }
+              #liveMap .leaflet-tile-pane {
+                filter: invert(100%) hue-rotate(180deg) brightness(88%) contrast(92%) saturate(85%);
+              }
               .leaflet-control-attribution { display: none !important; }
               .map-top-ui {
                 position: absolute; top: 10px; left: 10px; right: 10px; z-index: 500;
@@ -168,9 +171,6 @@ jobs:
               .modal.open { display: flex; }
               .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid rgba(0,210,255,0.25); padding-bottom: 10px; }
               .modal-close { background: var(--red); color: #fff; border: none; border-radius: 10px; padding: 8px 16px; font-weight: 700; cursor: pointer; }
-              .radio-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
-              .station-btn { background: rgba(255,255,255,0.06); border: 1px solid var(--border-cyan); border-radius: 12px; padding: 14px; color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; text-align: left; }
-              .station-btn.playing { background: rgba(0,210,255,0.24); }
               .apps-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
               .app-item { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 14px 10px; text-align: center; font-size: 13px; font-weight: 600; cursor: pointer; }
 
@@ -246,7 +246,7 @@ jobs:
                       </div>
                       <div class="quick-row">
                         <button class="q-btn" onclick="handleVoice()">🎤 Voz</button>
-                        <button class="q-btn" onclick="openRadioModal()">📻 Radio</button>
+                        <button class="q-btn" onclick="openApp('radio')">📻 Radio</button>
                       </div>
                     </div>
 
@@ -287,7 +287,7 @@ jobs:
               </main>
 
               <footer class="dock-bar">
-                <button class="dock-btn active" onclick="openRadioModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 2l-9 5"/><circle cx="16.5" cy="14" r="2.5"/></svg><span>Radio</span></button>
+                <button class="dock-btn active" onclick="openApp('radio')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 2l-9 5"/><circle cx="16.5" cy="14" r="2.5"/></svg><span>Radio</span></button>
                 <button class="dock-btn" onclick="openApp('bluetooth')"><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg><span>BT</span></button>
                 <button class="dock-btn" onclick="handlePhone()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.81.32 1.6.59 2.36a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.76.27 1.55.47 2.36.59A2 2 0 0 1 22 16.92z"/></svg><span>Teléfono</span></button>
                 <button class="dock-btn" onclick="openApp('spotify')"><svg viewBox="0 0 24 24" fill="#22c55e"><circle cx="12" cy="12" r="10"/><path d="M7.5 10.5c3-1 6.5-.8 9.2.6M8.2 13.5c2.4-.8 5.2-.6 7.4.5M9 16.3c1.8-.6 4-.5 5.6.4" stroke="#070a10" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span>Spotify</span></button>
@@ -295,18 +295,6 @@ jobs:
                 <button class="dock-btn" onclick="openApp('whatsapp')"><svg viewBox="0 0 24 24" fill="#22c55e"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.8 4.9-1.3A10 10 0 1 0 12 2z"/></svg><span>WhatsApp</span></button>
                 <button class="dock-btn" onclick="openAppsModal()"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Apps</span></button>
               </footer>
-            </div>
-
-            <div class="modal" id="radioModal">
-              <div class="modal-head"><h3>📻 Radio Online</h3><button class="modal-close" onclick="closeRadioModal()">Cerrar</button></div>
-              <div class="radio-grid">
-                <button class="station-btn" onclick="playStation('Caracol Radio', 'https://playerservices.streamtheworld.com/api/livestream-redirect/CARACOL_RADIOAAC.aac', this)">Caracol Radio</button>
-                <button class="station-btn" onclick="playStation('W Radio', 'https://playerservices.streamtheworld.com/api/livestream-redirect/WRADIOAAC.aac', this)">W Radio</button>
-                <button class="station-btn" onclick="playStation('Tropicana', 'https://playerservices.streamtheworld.com/api/livestream-redirect/TROPICANAAAC.aac', this)">Tropicana</button>
-                <button class="station-btn" onclick="playStation('Radioacktiva', 'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_ACTIVAAAC.aac', this)">Radioacktiva</button>
-              </div>
-              <button class="modal-close" style="background:#334155; width:160px;" onclick="stopRadio()">⏹ Detener</button>
-              <audio id="radioPlayer" preload="none"></audio>
             </div>
 
             <div class="modal" id="appsModal">
@@ -338,7 +326,7 @@ jobs:
               let userLat = 4.6097, userLon = -74.0817, carMarker = null, followCar = true;
               try {
                 map = L.map('liveMap', { zoomControl: false, attributionControl: false }).setView([userLat, userLon], 15);
-                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(map);
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, crossOrigin: true }).addTo(map);
                 const arrowIcon = L.divIcon({
                   className: 'car-marker-arrow',
                   html: '<svg id="navArrowSvg" width="24" height="24" viewBox="0 0 24 24" fill="#00d2ff" stroke="#fff" stroke-width="1.5"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>',
@@ -408,20 +396,6 @@ jobs:
               function handleVoice(){ try{ if(window.AndroidCar&&window.AndroidCar.startVoice) window.AndroidCar.startVoice(); }catch(e){} }
               function handlePhone(){ try{ if(window.AndroidCar&&window.AndroidCar.callDialer) window.AndroidCar.callDialer(); }catch(e){} }
               function mediaKey(k){ try{ if(window.AndroidCar&&window.AndroidCar.sendMediaKey) window.AndroidCar.sendMediaKey(k); }catch(e){} }
-              function openRadioModal(){ document.getElementById('radioModal').classList.add('open'); }
-              function closeRadioModal(){ document.getElementById('radioModal').classList.remove('open'); }
-              function playStation(name, url, btn){
-                const a = document.getElementById('radioPlayer');
-                document.querySelectorAll('.station-btn').forEach(b=>b.classList.remove('playing'));
-                btn.classList.add('playing'); document.getElementById('nowPlaying').textContent = name;
-                a.src = url; a.play().catch(()=>{});
-              }
-              function stopRadio(){
-                const a = document.getElementById('radioPlayer'); a.pause(); a.src = '';
-                document.getElementById('nowPlaying').textContent = 'Radio / Bluetooth';
-                document.querySelectorAll('.station-btn').forEach(b=>b.classList.remove('playing'));
-              }
-              document.addEventListener('visibilitychange', () => { if (document.hidden) { const a=document.getElementById('radioPlayer'); if(a&&!a.paused) stopRadio(); } });
               function openAppsModal(){
                 const m=document.getElementById('appsModal'), g=document.getElementById('appsGrid'); g.innerHTML='';
                 if(window.AndroidCar&&window.AndroidCar.getInstalledApps){
